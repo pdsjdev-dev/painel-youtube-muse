@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+}
+:root {
+  /* Fundo quadriculado discreto sobre cinza quente levemente escurecido,
+     com vinheta/sombra suave nas bordas: os cards glass claros (branco
+     translúcido + blur, estilo iOS) destacam por luminosidade e o
+     vermelho fica só como acento — mesmo no modo escuro do aparelho,
+     a pedido do usuário. */
+  color-scheme: light;
+  --bg: #e7e1e4; --surface: #ffffff; --surface2: #ddd4d9;
+  --grid-line: rgba(39, 39, 42, 0.04);
+  --grid-line-red: rgba(216, 30, 60, 0.075);
+  --text: #27272a; --dim: #52525c; --border: rgba(255,255,255,0.65);
+  --accent: #d81e3c; --on-accent: #ffffff;
+  --amber: #ffb020; --green: #22c55e; --radius: 28px;
+  --space-surface: var(--surface); --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim); --space-border: var(--border); --space-accent: var(--accent);
+}
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background-color: var(--bg);
+    /* Vinheta suave fixa + grade fina discreta (linhas vermelhas a cada 5 células) */
+    background-image:
+      radial-gradient(ellipse 115% 85% at 50% 38%, transparent 52%, rgba(74, 52, 60, 0.17) 100%),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(var(--grid-line-red) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-red) 1px, transparent 1px);
+    background-size: 100% 100%, 26px 26px, 26px 26px, 130px 130px, 130px 130px;
+    background-repeat: no-repeat, repeat, repeat, repeat, repeat;
+    background-attachment: fixed, scroll, scroll, scroll, scroll;
+  }
+  ::selection { background: var(--accent); color: #ffffff; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+}
+
+/* Fundo aplicado na raiz do app (o fundo do body fica coberto pelo
+   contêiner do SDK): cinza quente levemente escurecido, grade discreta,
+   vinheta fixa e sombra interna nas bordas para o glass destacar.
+   A sombra interna pinta sobre o fundo e sob o conteúdo — não escurece
+   os cards nem intercepta cliques. */
+.yt-grid-bg {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 115% 85% at 50% 38%, transparent 52%, rgba(74, 52, 60, 0.17) 100%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(var(--grid-line-red) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line-red) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px, 26px 26px, 130px 130px, 130px 130px;
+  background-repeat: no-repeat, repeat, repeat, repeat, repeat;
+  background-attachment: fixed, scroll, scroll, scroll, scroll;
+  box-shadow: inset 0 0 140px rgba(74, 52, 60, 0.16);
+}
+
+/* Rolagem própria da sidebar de pedidos: barra fina e discreta. */
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(216, 30, 60, 0.35) transparent; }
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(216, 30, 60, 0.35); border-radius: 999px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* Entrada da gaveta de pedidos em tela estreita. */
+@keyframes drawer-in {
+  from { transform: translateX(105%); }
+  to { transform: translateX(0); }
+}
+
+/* Toast entra com fade + leve subida; sai com fade (classe .toast-leaving).
+   Nunca empurra conteúdo: os contêineres são fixos e ancorados embaixo. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-enter { animation: toast-in 260ms ease-out; }
+.toast-leaving { opacity: 0; transform: translateY(6px); transition: opacity 240ms ease-in, transform 240ms ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter { animation: none; }
+  .toast-leaving { transition: none; }
+}

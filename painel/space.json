@@ -1,0 +1,8 @@
+{
+  "description": "Um painel do criador para YouTube com ideias de vídeos em alta, lives, painel do canal, upload, SEO e engajamento, usando apenas as APIs oficiais do Google e confirmação do usuário antes de publicar.",
+  "entry": "client/dist/index.html",
+  "name": "Painel do Criador — YouTube Trends",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "painel-do-criador-youtube-trends"
+}

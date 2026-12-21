@@ -1,0 +1,155 @@
+# Inventário — Painel do Criador (YouTube Trends), estrutura seca
+
+Exportação do código-fonte real e completo do painel para publicação gratuita. Sem banco de dados, sem dados de canal e sem segredos: quem instalar começa do zero e configura o próprio canal/nicho na aba Conexões.
+
+## Arquivos exportados
+
+| Arquivo | Linhas | Bytes | O que é |
+|---|---:|---:|---|
+| `INVENTARIO.md` | — | — | Este inventário. |
+| `bunfig.toml` | 13 | 497 | Configuração do Bun (linker/cache de install). |
+| `client/build.mjs` | 10 | 361 | Build do cliente via SDK do Muse. |
+| `client/index.html` | 18 | 619 | HTML de entrada do cliente. |
+| `client/src/App.tsx` | 2660 | 163866 | Cliente React completo: abas Ideias, Quadro, Lives, Painel, Upload, SEO, Engajamento e Conexões; sidebar direita de pedidos ao agente; player embutido; accordions (respondidos/ignorados na base do Engajamento, publicadas/histórico na base do Quadro); cards compactos com accordion; anti-piscar (abas montadas, painéis memoizados, rascunhos locais, migração suave de cards). |
+| `client/src/api.ts` | 20 | 935 | Cliente RPC tipado das actions. |
+| `client/src/globals.d.ts` | 1 | 24 | Declarações globais de tipos (CSS). |
+| `client/src/main.tsx` | 28 | 1151 | Bootstrap React (QueryClient do SDK, raiz do Space). |
+| `client/src/theme.css` | 90 | 4436 | Estilos/tema: fundo quadriculado, cards glass estilo iOS, vermelho só como acento, toasts/drawer sem deslocar layout. |
+| `client/tsconfig.json` | 15 | 430 | TypeScript do cliente. |
+| `drizzle/0001_initial.sql` | 11 | 265 | Migração inicial do scaffold (tabelas temporárias, removidas na 0002). |
+| `drizzle/0002_youtube_panel.sql` | 21 | 2539 | Migração das tabelas do painel. |
+| `drizzle/0003_seo_saved_library.sql` | 10 | 297 | Migração da biblioteca de SEOs salvas. |
+| `drizzle/0004_transcricoes_e_roteiros_recriados.sql` | 15 | 489 | Migração de transcrições e roteiros recriados. |
+| `drizzle/meta/_journal.json` | 34 | 645 | Journal das migrações Drizzle. |
+| `package.json` | 30 | 929 | Dependências e scripts (sanitizado: ver abaixo). |
+| `refresh-diario-tendencias.json` | 21 | 869 | Definição genérica do refresh diário de tendências (ação refreshTrends, janela da manhã, fuso do usuário) para instalar no agendador do Muse. |
+| `server/src/actions.ts` | 863 | 59884 | Todas as actions do servidor + instruções ao agente (tendências, painel do canal, SEO, engajamento com aprovação, upload confirmado, transcrição+roteiro recriado, roteiro a partir da ideia). Regras: nada publica/responde sem confirmação explícita; roteiro sempre reescrita completa teleprompter, sem lacunas; APIs oficiais do Google, segredos nunca no banco. |
+| `server/src/schema.ts` | 78 | 4982 | Schema Drizzle: settings, trends, ideas, lives, uploads, engagement, requests, channel_state, seo_results, seo_saved, transcriptions. |
+| `server/tsconfig.json` | 14 | 343 | TypeScript do servidor. |
+| `space.json` | 8 | 412 | Metadados do Space (nome, slug, runtime, entry, platformVersion). |
+| `tsconfig.base.json` | 24 | 635 | TypeScript base compartilhado. |
+
+## Dependências (package.json)
+
+Diretas:
+
+| Pacote | Versão | Licença conhecida |
+|---|---|---|
+| `@hatch/space-sdk` (fornecido pelo runtime do Muse; não é pacote público do npm) | 0.21.1 | não declarada no package.json |
+| `@tanstack/react-query` | 5.100.10 | MIT |
+| `drizzle-orm` | 0.45.2 | Apache-2.0 |
+| `lucide-react` | 0.469.0 | ISC |
+| `react` | 19.2.5 | MIT |
+| `react-dom` | 19.2.5 | MIT |
+| `recharts` | 2.15.3 | MIT |
+| `zod` | 4.4.3 | MIT |
+| `@types/bun` | 1.4.2 | MIT |
+| `@types/react` | 19.2.14 | MIT |
+| `@types/react-dom` | 19.2.3 | MIT |
+| `tailwindcss` | 4.1.13 | MIT |
+| `tailwindcss-safe-area` | 1.3.0 | MIT |
+| `typescript` | 5.6.3 | Apache-2.0 |
+
+Transitivas resolvidas na instalação original (não exportadas; o instalador resolve de novo):
+
+| Pacote | Versão | Licença conhecida |
+|---|---|---|
+| `@babel/runtime` | 7.29.10 | MIT |
+| `@libsql/client` | 0.14.0 | MIT |
+| `@libsql/core` | 0.14.0 | MIT |
+| `@libsql/hrana-client` | 0.7.0 | MIT |
+| `@libsql/isomorphic-fetch` | 0.3.1 | MIT |
+| `@libsql/isomorphic-ws` | 0.1.5 | MIT |
+| `@libsql/linux-x64-gnu` | 0.4.7 | MIT |
+| `@libsql/linux-x64-musl` | 0.4.7 | MIT |
+| `@neon-rs/load` | 0.0.4 | MIT |
+| `@tanstack/query-core` | 5.100.10 | MIT |
+| `@types/d3-array` | 3.2.2 | MIT |
+| `@types/d3-color` | 3.1.3 | MIT |
+| `@types/d3-ease` | 3.0.2 | MIT |
+| `@types/d3-interpolate` | 3.0.4 | MIT |
+| `@types/d3-path` | 3.1.1 | MIT |
+| `@types/d3-scale` | 4.0.9 | MIT |
+| `@types/d3-shape` | 3.2.0 | MIT |
+| `@types/d3-time` | 3.0.4 | MIT |
+| `@types/d3-timer` | 3.0.2 | MIT |
+| `@types/node` | 26.6.5 | MIT |
+| `@types/ws` | 8.18.2 | MIT |
+| `bun-plugin-tailwind` | 0.0.15 | MIT |
+| `bun-types` | 1.4.2 | MIT |
+| `clsx` | 2.1.1 | MIT |
+| `csstype` | 3.2.3 | MIT |
+| `d3-array` | 3.2.4 | ISC |
+| `d3-color` | 3.1.0 | ISC |
+| `d3-ease` | 3.0.1 | BSD-3-Clause |
+| `d3-format` | 3.1.2 | ISC |
+| `d3-interpolate` | 3.0.1 | ISC |
+| `d3-path` | 3.1.0 | ISC |
+| `d3-scale` | 4.0.2 | ISC |
+| `d3-shape` | 3.2.0 | ISC |
+| `d3-time` | 3.1.0 | ISC |
+| `d3-time-format` | 4.1.0 | ISC |
+| `d3-timer` | 3.0.1 | ISC |
+| `data-uri-to-buffer` | 4.0.1 | MIT |
+| `decimal.js-light` | 2.5.1 | MIT |
+| `detect-libc` | 2.0.2 | Apache-2.0 |
+| `dom-helpers` | 5.2.1 | MIT |
+| `eventemitter3` | 4.0.7 | MIT |
+| `fast-equals` | 5.4.5 | MIT |
+| `fetch-blob` | 3.2.0 | MIT |
+| `formdata-polyfill` | 4.0.10 | MIT |
+| `internmap` | 2.0.3 | ISC |
+| `js-base64` | 3.9.4 | BSD-3-Clause |
+| `js-tokens` | 4.0.0 | MIT |
+| `libsql` | 0.4.7 | MIT |
+| `lodash` | 4.18.1 | MIT |
+| `loose-envify` | 1.4.0 | MIT |
+| `node-domexception` | 1.0.0 | MIT |
+| `node-fetch` | 3.3.2 | MIT |
+| `object-assign` | 4.1.1 | MIT |
+| `promise-limit` | 2.7.0 | ISC |
+| `prop-types` | 15.8.1 | MIT |
+| `react-is` | 18.3.1 | MIT |
+| `react-smooth` | 4.0.4 | MIT |
+| `react-transition-group` | 4.4.5 | BSD-3-Clause |
+| `recharts-scale` | 0.4.5 | MIT |
+| `scheduler` | 0.27.0 | MIT |
+| `tiny-invariant` | 1.3.3 | MIT |
+| `undici-types` | 8.9.0 | MIT |
+| `victory-vendor` | 36.9.2 | MIT AND ISC |
+| `web-streams-polyfill` | 3.3.3 | MIT |
+| `ws` | 8.22.0 | MIT |
+
+## O que foi removido ou generalizado
+
+- Banco de dados, blobs/thumbnails guardadas e qualquer dado real (tendências, ideias, roteiros, transcrições, comentários, métricas do canal, pedidos ao agente, SEOs salvas): **não exportados**. As migrações criam as tabelas vazias.
+- Handle do canal do autor e nicho pessoal do autor (defaults em `server/src/actions.ts` e fallback em `client/src/App.tsx`): viraram placeholders neutros configuráveis (`@seucanal` e texto pedindo configuração na aba Conexões). Região padrão `BR` mantida como padrão pt-BR configurável.
+- Nicho fixo embutido no prompt de rascunho de resposta a comentário: agora lê o nicho configurado nas settings, como o restante do painel.
+- Exemplos de placeholder com o nicho do autor (ideia, live, tags de upload, palavra-chave de SEO): generalizados para exemplos neutros.
+- Caminho local do script de transcrição na instrução ao agente: virou placeholder `<pasta-dos-scripts>/transcrever.py` — quem instala aponta para onde colocou os scripts genéricos do repositório.
+- Função de limpeza única ligada a uma ideia real do autor (título pessoal no código) e sua chamada em `getState`: removidas — era correção pontual de dado pessoal, não funcionalidade do produto. O restante do fluxo de roteiro de ideia ficou intacto.
+- Região fixa na instrução de tendências: agora usa região/período do payload do pedido.
+- `package.json`: referências `file:` para caminhos locais da máquina do autor (SDK do Muse e tarball local do lucide-react) substituídas pelas versões reais instaladas (SDK 0.21.1, fornecido pelo runtime do Muse na instalação; lucide-react 0.469.0). Nome do pacote generalizado.
+- Refresh diário: exportado como definição genérica (`refresh-diario-tendencias.json`), sem IDs de chat/dispositivo, sem horário exato pessoal (janela de 2h a partir das 08:00 no fuso do usuário) e sem dono pessoal.
+- Nenhum segredo, token, e-mail, ID de canal, handle pessoal, URL pessoal ou caminho local do autor restou na pasta exportada (verificação abaixo).
+
+## O que NÃO foi exportado (declarado, sem substituto inventado)
+
+- `bun.lock` (lockfile): contém caminhos locais da máquina do autor nas entradas do SDK e do lucide-react; exportá-lo vazaria esses caminhos e não serviria em outra máquina. As versões exatas estão no `package.json` e na tabela acima; o instalador gera um lockfile novo.
+- `icon.webp`: ícone do Space gerenciado pelo runtime do Muse — cada instalação gera o seu.
+- Builds prontos (`client/dist*`, `server/dist`), `node_modules`, caches e arquivos de auditoria/harness: artefatos de máquina, regenerados na instalação.
+- Documentos internos de construção/histórico do painel original: contêm o histórico pessoal de uso do autor; não fazem parte da estrutura do produto.
+- Scripts auxiliares (transcrição yt-dlp/Whisper, helper da API do YouTube): ficam fora desta pasta do painel, na parte de scripts do repositório; a instrução ao agente referencia o script de transcrição por placeholder de caminho.
+
+## Regras de produto preservadas no código
+
+- Nada é publicado (vídeo, live) nem respondido (comentário) sem confirmação/aprovação explícita registrada no painel; upload e resposta só disparam pedido ao agente depois da confirmação.
+- Roteiro (recriado de transcrição ou gerado de ideia) é sempre reescrita completa palavra por palavra, pronta para teleprompter, sem esqueleto nem lacunas; fato não confirmado vira alerta `[validar: …]` em linha separada.
+- Atualização em segundo plano nunca recarrega nem pisca o painel: rascunhos, foco, cursor, aba, scroll e player sobrevivem; progresso aparece na sidebar direita de pedidos e em avisos discretos.
+- Engajamento: não respondidos no topo; respondidos e ignorados/apagados em accordions fechados na base.
+- Quadro: grid só com ideias em aberto; publicadas no accordion “Publicadas / histórico” na base; card compacto com accordion de conteúdo completo; botão “Gerar roteiro” nas ideias novas.
+- APIs oficiais do Google (YouTube Data API v3 + Analytics API) com credenciais do próprio usuário fora do banco do painel; sem conexão, tendências vêm de busca web rotulada e nada é inventado.
+
+## Verificação anti-vazamento
+
+Varredura por grep na pasta exportada procurando handle pessoal, ID de canal, domínios/URLs pessoais do autor, plataforma de checkout do autor e caminhos locais da máquina dele: **zero ocorrências**. Varredura ampla adicional (nome pessoal, e-mails, padrões de token/chave de API, IDs de chat/dispositivo): **zero ocorrências**. As únicas URLs externas no código são as oficiais do YouTube (embed, thumbnail e watch) montadas a partir do ID do vídeo. Sintaxe do servidor conferida por bundle; o cliente depende da macro do SDK do Muse e só compila dentro da instalação do Space, como no original.

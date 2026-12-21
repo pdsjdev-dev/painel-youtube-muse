@@ -1,0 +1,21 @@
+{
+  "descricao": "Refresh diário de tendências: chama a ação refreshTrends do painel uma vez por dia pela manhã (janela de 2h a partir das 08:00 no fuso do usuário). Silencioso: sem mensagem no chat; o resultado aparece na aba Ideias e o progresso na sidebar de pedidos.",
+  "id": "painel-criador-youtube-tendencias-diario",
+  "enabled": true,
+  "execution": {
+    "kind": "space_action",
+    "slug": "painel-do-criador-youtube-trends",
+    "action": "refreshTrends",
+    "args": {
+      "keyword": "",
+      "period": "7 dias"
+    }
+  },
+  "schedule": {
+    "kind": "daily",
+    "timezone": "@user.current",
+    "window_start": "08:00",
+    "window": "2h"
+  },
+  "nota": "Instale pelo agendador do Muse (cron de ação do Space) apontando para o slug do painel instalado; ajuste o horário se quiser. keyword vazia = usa o nicho configurado na aba Conexões."
+}

@@ -1,0 +1,20 @@
+# Dados locais e gerados — nunca versionar
+tools/
+transcricoes/
+*.db
+*.sqlite*
+blobs/
+node_modules/
+dist/
+.env
+.env.*
+*.env
+*secret*
+*credential*
+*.pem
+*.key
+id_rsa*
+__pycache__/
+*.pyc
+.DS_Store
+*.zip
