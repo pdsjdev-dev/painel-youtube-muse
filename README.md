@@ -52,7 +52,7 @@ player sobrevivem); roteiro recriado é sempre completo, sem lacunas.
 ## Como instalar no Muse
 
 1. Baixe este repositório (Code → Download ZIP) ou clone:
-   `git clone https://github.com/pedro0506/painel-criador-youtube.git`
+   `git clone https://github.com/pdsjdev-dev/painel-youtube-muse.git`
 2. No Muse, anexe a pasta/ZIP e cole esta mensagem:
 
 ```text
