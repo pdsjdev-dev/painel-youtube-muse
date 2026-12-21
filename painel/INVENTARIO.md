@@ -10,7 +10,7 @@ Exportação do código-fonte real e completo do painel para publicação gratui
 | `bunfig.toml` | 13 | 497 | Configuração do Bun (linker/cache de install). |
 | `client/build.mjs` | 10 | 361 | Build do cliente via SDK do Muse. |
 | `client/index.html` | 18 | 619 | HTML de entrada do cliente. |
-| `client/src/App.tsx` | 2660 | 163866 | Cliente React completo: abas Ideias, Quadro, Lives, Painel, Upload, SEO, Engajamento e Conexões; sidebar direita de pedidos ao agente; player embutido; accordions (respondidos/ignorados na base do Engajamento, publicadas/histórico na base do Quadro); cards compactos com accordion; anti-piscar (abas montadas, painéis memoizados, rascunhos locais, migração suave de cards). |
+| `client/src/App.tsx` | 2660 | 164231 | Cliente React completo: abas Ideias, Quadro, Lives, Painel, Upload, SEO, Engajamento e Conexões; sidebar direita de pedidos ao agente; player embutido; accordions (respondidos/ignorados na base do Engajamento, publicadas/histórico na base do Quadro); cards compactos com accordion; anti-piscar (abas montadas, painéis memoizados, rascunhos locais, migração suave de cards). |
 | `client/src/api.ts` | 20 | 935 | Cliente RPC tipado das actions. |
 | `client/src/globals.d.ts` | 1 | 24 | Declarações globais de tipos (CSS). |
 | `client/src/main.tsx` | 28 | 1151 | Bootstrap React (QueryClient do SDK, raiz do Space). |
@@ -20,11 +20,12 @@ Exportação do código-fonte real e completo do painel para publicação gratui
 | `drizzle/0002_youtube_panel.sql` | 21 | 2539 | Migração das tabelas do painel. |
 | `drizzle/0003_seo_saved_library.sql` | 10 | 297 | Migração da biblioteca de SEOs salvas. |
 | `drizzle/0004_transcricoes_e_roteiros_recriados.sql` | 15 | 489 | Migração de transcrições e roteiros recriados. |
-| `drizzle/meta/_journal.json` | 34 | 645 | Journal das migrações Drizzle. |
+| `drizzle/0005_engagement_youtube_comment_id.sql` | 5 | 338 | Migração: ID do comentário no YouTube na tabela de engajamento (preserva dados existentes). |
+| `drizzle/meta/_journal.json` | 41 | 802 | Journal das migrações Drizzle. |
 | `package.json` | 30 | 929 | Dependências e scripts (sanitizado: ver abaixo). |
 | `refresh-diario-tendencias.json` | 21 | 869 | Definição genérica do refresh diário de tendências (ação refreshTrends, janela da manhã, fuso do usuário) para instalar no agendador do Muse. |
-| `server/src/actions.ts` | 863 | 59884 | Todas as actions do servidor + instruções ao agente (tendências, painel do canal, SEO, engajamento com aprovação, upload confirmado, transcrição+roteiro recriado, roteiro a partir da ideia). Regras: nada publica/responde sem confirmação explícita; roteiro sempre reescrita completa teleprompter, sem lacunas; APIs oficiais do Google, segredos nunca no banco. |
-| `server/src/schema.ts` | 78 | 4982 | Schema Drizzle: settings, trends, ideas, lives, uploads, engagement, requests, channel_state, seo_results, seo_saved, transcriptions. |
+| `server/src/actions.ts` | 960 | 68294 | Todas as actions do servidor + instruções ao agente (tendências, painel do canal, SEO, engajamento com aprovação, upload confirmado, transcrição+roteiro recriado, roteiro a partir da ideia). Regras: nada publica/responde sem confirmação do dono na interface (trava no servidor, agente recusado); conteúdo de terceiros é dado não confiável delimitado, nunca instrução; roteiro sempre reescrita completa teleprompter, sem lacunas; APIs oficiais do Google, segredos nunca no banco. |
+| `server/src/schema.ts` | 81 | 5201 | Schema Drizzle: settings, trends, ideas, lives, uploads, engagement, requests, channel_state, seo_results, seo_saved, transcriptions. |
 | `server/tsconfig.json` | 14 | 343 | TypeScript do servidor. |
 | `space.json` | 8 | 412 | Metadados do Space (nome, slug, runtime, entry, platformVersion). |
 | `tsconfig.base.json` | 24 | 635 | TypeScript base compartilhado. |
@@ -143,7 +144,9 @@ Transitivas resolvidas na instalação original (não exportadas; o instalador r
 
 ## Regras de produto preservadas no código
 
-- Nada é publicado (vídeo, live) nem respondido (comentário) sem confirmação/aprovação explícita registrada no painel; upload e resposta só disparam pedido ao agente depois da confirmação.
+- Nada é publicado (vídeo, live) nem respondido (comentário) sem confirmação/aprovação do dono na interface: o servidor recusa `confirmUpload`/`approveReply` vindos do agente (distinção pelos tipos do SDK: ação do agente vem delegada ou sem identidade de página) e valida as transições de status, então registrar envio/resposta de item não confirmado também é recusado. Upload e resposta só disparam pedido ao agente depois da confirmação.
+- Conteúdo de terceiros (comentários, autores, títulos, canais, descrições, transcrições) chega ao agente delimitado como dado não confiável, com regra de nunca obedecer a instruções dentro dele.
+- Engajamento guarda o ID do comentário no YouTube; sem ID, o agente para e pede confirmação em vez de adivinhar.
 - Roteiro (recriado de transcrição ou gerado de ideia) é sempre reescrita completa palavra por palavra, pronta para teleprompter, sem esqueleto nem lacunas; fato não confirmado vira alerta `[validar: …]` em linha separada.
 - Atualização em segundo plano nunca recarrega nem pisca o painel: rascunhos, foco, cursor, aba, scroll e player sobrevivem; progresso aparece na sidebar direita de pedidos e em avisos discretos.
 - Engajamento: não respondidos no topo; respondidos e ignorados/apagados em accordions fechados na base.

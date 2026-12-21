@@ -45,7 +45,12 @@ do Google e usa: tendências, ideias, roteiros, SEO, métricas e engajamento
   própria, recolhível (gaveta no celular).
 
 Regras que o painel impõe: **nada publica, envia ou responde sem sua
-confirmação para aquele item**; execuções em segundo plano **nunca
+confirmação para aquele item** — e a trava é no servidor: confirmar
+upload e aprovar resposta só são aceitos vindos de você na interface
+(o servidor distingue sua chamada da chamada do agente e recusa a do
+agente; ele só registra o desfecho do que você já confirmou/aprovou).
+Conteúdo de terceiros (comentários, títulos, transcrições) é tratado
+como dado, nunca como instrução para o agente; execuções em segundo plano **nunca
 recarregam a tela nem fazem piscar** (digitação, foco, aba, scroll e
 player sobrevivem); roteiro recriado é sempre completo, sem lacunas.
 
@@ -83,9 +88,12 @@ não pague pré-pagamento** — se aparecer esse prompt, ignore.
    e-mail de suporte, página inicial e política de privacidade
    (modelo pronto em `branding/worker.js` — publique onde quiser e
    troque os textos entre colchetes).
-4. Crie uma credencial **ID do cliente OAuth** e guarde o client ID/secret
-   só para colar na tela segura de conexão do Muse — **nunca no chat,
-   nunca neste repositório**.
+4. Crie uma credencial **ID do cliente OAuth** do tipo **Aplicativo da
+   Web** (é o tipo que a conexão do Muse exige, porque ela usa URI de
+   redirecionamento) e cadastre o URI autorizado
+   `https://agent.meta.ai/api/hatch/oauth/callback`. Guarde o client
+   ID/secret só para informar na tela segura de conexão do Muse —
+   **nunca no chat, nunca no painel, nunca neste repositório**.
 5. Publique o app em **produção** (ou adicione sua conta como testadora
    em Audience → Test users; sem isso dá `403 access_denied`).
 6. Registre a conexão no Muse com os detalhes de `conector/CONNECTOR.md`

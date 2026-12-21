@@ -32,6 +32,9 @@ export const engagement = sqliteTable("engagement", {
   id: integer("id").primaryKey({ autoIncrement: true }), author: text("author").notNull().default(""),
   comment: text("comment").notNull(), videoTitle: text("video_title").notNull().default(""),
   draft: text("draft").notNull().default(""), status: text("status").notNull().default("pendente"),
+  // ID do comentário de topo no YouTube: é ele que garante que a resposta
+  // aprovada vai ao comentário certo. Vazio = adicionado manualmente.
+  youtubeCommentId: text("youtube_comment_id").notNull().default(""),
   createdAt: ts("created_at"),
 });
 export const requests = sqliteTable("requests", {

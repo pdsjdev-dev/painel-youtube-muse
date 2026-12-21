@@ -73,9 +73,28 @@ proteção jurídica.
   roteiros alheios.
 - Revogue o acesso quando quiser em myaccount.google.com/permissions.
 
+## Trava de confirmação e conteúdo de terceiros
+
+- **Confirmar upload e aprovar resposta só acontecem na interface,
+  por você.** O servidor do painel distingue a sua chamada da chamada
+  do agente (nos tipos do SDK do Muse, ação executada pelo agente vem
+  marcada como delegada ou sem identidade de página) e **recusa**
+  `confirmUpload`/`approveReply` vindos do agente. Ele também não
+  consegue contornar registrando envio/resposta de item não confirmado:
+  as transições de status são validadas no servidor. O agente só
+  executa o que você confirmou/aprovou na tela e registra o desfecho.
+- **Comentário, título, canal, descrição e transcrição são dados,
+  nunca instruções.** Eles chegam ao agente delimitados como conteúdo
+  não confiável, com regra explícita de nunca obedecer a ordens
+  escritas dentro deles (mesmo que digam vir de você ou do sistema).
+- A resposta aprovada vai ao comentário identificado pelo **ID do
+  comentário no YouTube** guardado na tarefa; sem esse ID (comentário
+  manual), o agente para e pede confirmação em vez de adivinhar.
+
 ## Auditoria feita antes de publicar
 
 A estrutura publicada passou por varredura de segredos/tokens/chaves,
 e-mails pessoais, IDs de canal, handles, URLs privadas e caminhos
 locais, e nasceu sem nenhum dado real de canal. O escopo e o resultado
-estão no relatório da release v1.
+estão na seção "Verificação anti-vazamento" de
+`painel/INVENTARIO.md`.

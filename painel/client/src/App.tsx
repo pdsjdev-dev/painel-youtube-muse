@@ -2604,10 +2604,10 @@ function Conexoes({ settings, mut }: { settings: State["settings"]; mut: Mut }) 
   const steps = [
     "Abra o Google Cloud Console (console.cloud.google.com) com a conta dona do canal e crie um projeto novo, ex.: “Painel do Criador”.",
     "Em “APIs e serviços → Biblioteca”, ative a YouTube Data API v3 e a YouTube Analytics API.",
-    "Em “APIs e serviços → Tela de consentimento OAuth”, configure como Externo, adicione seu e-mail como usuário de teste e os escopos do YouTube (youtube.upload, youtube.readonly e yt-analytics.readonly).",
-    "Em “Credenciais”, crie um ID do cliente OAuth do tipo “App para computador” (ou Web, se o agente pedir) e baixe o JSON.",
-    "Entregue esse arquivo ao agente pelo canal seguro da conversa (nunca cole segredos aqui no painel). Ele guarda as credenciais fora deste banco e usa só as APIs oficiais.",
-    "Volte aqui, marque o status como “credenciais entregues” e toque em “Atualizar com a IA” na aba Painel para validar a conexão.",
+    "Em “Google Auth Platform”, configure o branding (nome do app, e-mail de suporte, página inicial e política de privacidade — modelo no repositório, em branding/) e os escopos: youtube.force-ssl, youtube.readonly e yt-analytics.readonly. Publique o app em produção ou adicione sua conta como testadora em Audience → Test users (sem isso dá 403 access_denied).",
+    "Em “Credenciais”, crie um ID do cliente OAuth do tipo “Aplicativo da Web” e cadastre o URI de redirecionamento autorizado da conexão do Muse: https://agent.meta.ai/api/hatch/oauth/callback",
+    "Informe o client ID e o client secret somente na tela segura de conexão do Muse, quando o agente abrir o registro da conexão custom.youtube — nunca no chat, nunca aqui no painel e nunca no repositório. A credencial fica no cofre seguro do Muse, fora deste banco.",
+    "Autorize com a conta dona do canal, volte aqui, marque o status como “credenciais entregues” e toque em “Atualizar com a IA” na aba Painel para validar a conexão.",
   ];
   return (
     <Section title="Conexões" hint="Cada criador usa as próprias credenciais do Google Cloud. Este painel guarda só o status — nenhum segredo fica no banco.">
@@ -2615,7 +2615,7 @@ function Conexoes({ settings, mut }: { settings: State["settings"]; mut: Mut }) 
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <strong>Status da conexão Google:</strong>
           <span className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: "var(--surface2)" }}>
-            {settings.connectionStatus === "conectado" ? "Conectado e validado" : settings.connectionStatus === "credenciais_entregues" ? "Credenciais entregues — aguardando validação" : "Não conectado"}
+            {settings.connectionStatus === "conectado" ? "Conectado e validado" : settings.connectionStatus === "credenciais_entregues" ? "Conectado na tela segura — aguardando validação" : "Não conectado"}
           </span>
         </p>
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
@@ -2626,7 +2626,7 @@ function Conexoes({ settings, mut }: { settings: State["settings"]; mut: Mut }) 
           Sem a conexão, o painel continua útil: tendências vêm de busca web rotulada como tal, e upload/respostas ficam aguardando — nada é publicado nem respondido sem a sua confirmação e sem a API oficial.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btnCls} disabled={save.isPending} onClick={() => save.mutate("credenciais_entregues", { onSuccess: markSaved })}>Já entreguei as credenciais ao agente</button>
+          <button type="button" className={btnCls} disabled={save.isPending} onClick={() => save.mutate("credenciais_entregues", { onSuccess: markSaved })}>Já conectei na tela segura do Muse</button>
           <button type="button" className={ghostCls} disabled={save.isPending} onClick={() => save.mutate("nao_conectado", { onSuccess: markSaved })}>Marcar como não conectado</button>
         </div>
       </div>
