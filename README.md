@@ -11,6 +11,20 @@ do Google e usa: tendências, ideias, roteiros, SEO, métricas e engajamento
 > comentário de ninguém vem junto. O painel nasce vazio e você alimenta
 > com o seu canal.
 
+## Como é o painel
+
+Prints da interface real, com dados fictícios de demonstração:
+
+| Ideias e tendências | Quadro de ideias |
+|---|---|
+| ![Ideias e tendências com score de oportunidade](docs/imagens/01-ideias-tendencias.jpg) | ![Quadro de ideias por status, com botão Gerar roteiro](docs/imagens/02-quadro-ideias.jpg) |
+| Vídeos em alta do seu nicho com score e ideia adaptada — e o botão de transcrever e recriar o roteiro. | Ideias em aberto por status; a nova ganha roteiro completo com um clique. |
+
+| Painel do canal | Engajamento |
+|---|---|
+| ![Métricas do canal em cards](docs/imagens/03-painel-canal.jpg) | ![Comentários com rascunhos aguardando aprovação](docs/imagens/04-engajamento.jpg) |
+| Métricas das APIs oficiais em cards, nunca JSON cru. | Não respondidos no topo, rascunho pronto — nada é enviado sem você aprovar. |
+
 ## O que tem dentro
 
 | Pasta | Conteúdo |
