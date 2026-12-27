@@ -1,11 +1,13 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
+import { SafeAreaTopScrim, fileToBase64 } from "@hatch/space-sdk/client";
 import {
 Flame, LayoutGrid, Radio, BarChart3, Upload, SearchCheck, MessagesSquare, PlugZap,
 Play, Eye, Bookmark, X, Rocket, Sparkles, RefreshCw, Trash2, Plus, Check, Clock,
 ExternalLink, ShieldCheck, CircleAlert, LoaderCircle, Copy, BookmarkPlus, FolderOpen,
 History, ChevronDown, PanelRightClose, PanelRightOpen, FileText,
+ImagePlus, Star, Download, Maximize2, ThumbsUp, MessageCircle, Share2, UserPlus, Percent,
 } from "lucide-react";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
@@ -104,10 +106,15 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-const inputCls = "w-full rounded-2xl border border-white/70 bg-white/55 px-3.5 py-2 text-base font-medium text-zinc-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.35)] outline-none backdrop-blur-xl backdrop-saturate-150 transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-zinc-500 focus:border-[var(--accent)] focus:bg-white/75 focus:ring-4 focus:ring-red-500/15";
+// Glass: cards mantêm blur-xl (identidade visual); elementos pequenos e
+// repetidos (inputs, botões ghost, chips) usam blur-md — sobre o fundo
+// uniforme a diferença é imperceptível, mas dezenas de superfícies com
+// blur-xl repintando juntas (spinner, scroll, progresso do agente) eram
+// parte da piscação a cada execução, sobretudo em webview de celular.
+const inputCls = "w-full rounded-2xl border border-white/70 bg-white/55 px-3.5 py-2 text-base font-medium text-zinc-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.35)] outline-none backdrop-blur-md backdrop-saturate-150 transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-zinc-500 focus:border-[var(--accent)] focus:bg-white/75 focus:ring-4 focus:ring-red-500/15";
 const btnCls = "inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-extrabold text-[var(--on-accent)] shadow-[0_10px_24px_-10px_rgba(216,30,60,0.75),inset_0_1px_0_rgba(255,255,255,0.45)] transition-[filter,opacity] duration-200 hover:brightness-110 disabled:opacity-50";
-const ghostCls = "inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-2 text-sm font-bold text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.4)] backdrop-blur-xl backdrop-saturate-150 transition-[background-color,opacity] duration-200 hover:bg-white/85 disabled:opacity-50";
-const chipBtnCls = "inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-bold text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.4)] backdrop-blur-xl backdrop-saturate-150 transition-[background-color,opacity] duration-200 hover:bg-white/85 disabled:opacity-50";
+const ghostCls = "inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-2 text-sm font-bold text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.4)] backdrop-blur-md backdrop-saturate-150 transition-[background-color,opacity] duration-200 hover:bg-white/85 disabled:opacity-50";
+const chipBtnCls = "inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-bold text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.4)] backdrop-blur-md backdrop-saturate-150 transition-[background-color,opacity] duration-200 hover:bg-white/85 disabled:opacity-50";
 const cardCls = "[contain:layout_style] rounded-[1.75rem] border border-white/60 bg-gradient-to-b from-white/70 to-white/45 p-4 text-zinc-900 shadow-[0_24px_44px_-22px_rgba(90,45,60,0.4),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl backdrop-saturate-150";
 const pillGlassCls = "border border-white/70 bg-white/55 text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-14px_rgba(80,40,50,0.45)] backdrop-blur-xl backdrop-saturate-150";
 
@@ -132,151 +139,167 @@ function youtubeId(url: string): string | null {
 }
 
 /**
- * Área 16:9 do vídeo: mostra a thumbnail guardada no painel e, ao clicar,
- * monta o player oficial do YouTube (iframe só sob clique, para não pesar
- * a página). O iframe vai SEM atributo sandbox: com sandbox os scripts do
- * player eram bloqueados no app e a área ficava morta (testado no Mac).
- *
- * Se mesmo assim o frame hospedeiro bloquear iframe externo, o bloqueio é
- * detectado (o iframe "carrega" um about:blank legível, enquanto o player
- * real é cross-origin e ilegível) e a área volta na hora para a thumbnail
- * com um botão grande "Assistir no YouTube" — nunca área em branco. Se o
- * carregamento travar, o mesmo botão aparece sobre a área. Nenhum aviso
- * intercepta cliques do player (pointer-events-none). "Voltar à thumb" só
- * desmonta o player deste card.
+ * Shorts fora das sugestões: só vídeos longos no grid "Novas para
+ * avaliar". Critério (mesmo do servidor): URL /shorts/ ou duração
+ * conhecida de até 180s (Shorts vão até 3 min). A linha continua no
+ * banco — Short salvo pode ficar no accordion "Salvas / histórico",
+ * mas nunca volta ao grid nem entra no contador de novas.
  */
-const VideoPlayer = memo(function VideoPlayer({ title, url, thumbnailUrl, badge, suspended = false }: { title: string; url: string; thumbnailUrl?: string | null; badge?: ReactNode; suspended?: boolean }) {
-  const [playing, setPlaying] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  // Aba oculta (painéis ficam montados): pausa o vídeo sem desmontar o
-  // player, para ele continuar de onde parou ao voltar — sem áudio vazando.
-  useEffect(() => {
-    if (suspended && playing) {
-      iframeRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: "" }), "*");
-    }
-  }, [suspended, playing]);
-  const [playerLoaded, setPlayerLoaded] = useState(false);
-  const [blocked, setBlocked] = useState(false);
-  const [stalled, setStalled] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+function isShortTrend(t: Trend): boolean {
+  if (/youtube(?:-nocookie)?\.com\/shorts\//i.test(t.url)) return true;
+  return t.durationSeconds != null && t.durationSeconds > 0 && t.durationSeconds <= 180;
+}
+
+/** Duração do vídeo para o card: 14:22 ou 2:33:49. */
+function fmtVideoDuration(seconds: number | null): string {
+  if (seconds == null || seconds <= 0) return "";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  return h > 0
+    ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+    : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/**
+ * Merge silencioso do estado novo no atual: linha que só mudou de URL de
+ * imagem (thumbnailUrl/imageUrl) mantém o objeto anterior — mesma
+ * referência, mesma URL exibida, nenhum card re-renderiza nem imagem
+ * recarrega por causa de um polling. O structural sharing do React Query
+ * já reaproveita o que é idêntico; isto cobre a troca de URL, que
+ * quebrava a identidade de tendências/poses/thumbs de uma vez.
+ * Se nada mudou de verdade, devolve o próprio estado anterior e o
+ * polling vira um no-op visual completo.
+ */
+function rowEqualExceptImageUrl<T extends Record<string, unknown>>(a: T, b: T): boolean {
+  const keys = Object.keys(b);
+  if (keys.length !== Object.keys(a).length) return false;
+  for (const k of keys) {
+    if (k === "thumbnailUrl" || k === "imageUrl") continue;
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}
+function mergeRows<T extends { id: number }>(prev: T[], next: T[]): T[] {
+  if (prev.length !== next.length) {
+    // Tamanho mudou: ainda reaproveita as linhas iguais por id.
+    const byId = new Map(prev.map((r) => [r.id, r]));
+    let changed = true;
+    const merged = next.map((row) => {
+      const old = byId.get(row.id);
+      return old && rowEqualExceptImageUrl(old as Record<string, unknown>, row as Record<string, unknown>) ? old : row;
+    });
+    changed = merged.some((r, i) => r !== next[i]);
+    return changed ? merged : next;
+  }
+  let allSame = true;
+  const merged = next.map((row, i) => {
+    const old = prev[i];
+    if (old && old.id === row.id && rowEqualExceptImageUrl(old as Record<string, unknown>, row as Record<string, unknown>)) return old;
+    allSame = false;
+    return row;
+  });
+  return allSame ? prev : merged;
+}
+function mergeState(prev: State | undefined, next: State): State {
+  if (!prev) return next;
+  const trends = mergeRows(prev.trends, next.trends);
+  const thumbPoses = mergeRows(prev.thumbPoses, next.thumbPoses);
+  const thumbnails = mergeRows(prev.thumbnails, next.thumbnails);
+  const thumbReferences = mergeRows(prev.thumbReferences, next.thumbReferences);
+  // Vídeos do canal: JSON com thumbnailUrl dentro — se só a URL mudou,
+  // mantém a string anterior (identidade da fatia do Painel preservada).
+  let channel = next.channel;
+  if (prev.channel.metrics === next.channel.metrics && prev.channel.updatedAt === next.channel.updatedAt
+    && prev.channel.videos !== next.channel.videos) {
+    try {
+      const a = JSON.parse(prev.channel.videos) as Record<string, unknown>[];
+      const b = JSON.parse(next.channel.videos) as Record<string, unknown>[];
+      if (Array.isArray(a) && Array.isArray(b) && a.length === b.length
+        && a.every((v, i) => { const w = b[i]; return !!w && rowEqualExceptImageUrl(v, w); })) {
+        channel = prev.channel;
+      }
+    } catch { /* JSON inesperado: usa o novo */ }
+  }
+  // Com as linhas reaproveitadas, se o resto também não mudou o resultado
+  // fica deep-equal ao anterior e o structural sharing do React Query
+  // devolve a referência antiga: polling sem mudança = zero re-render.
+  return { ...next, trends, thumbPoses, thumbnails, thumbReferences, channel };
+}
+
+/** Busca manual de tendências acompanhada pelo overlay (só a manual). */
+type ManualTrendSearch = {
+  requestId: number | null;
+  startedAt: number;
+  phase: "enviando" | "buscando" | "concluido" | "erro";
+  error: string;
+  minimized: boolean;
+  leaving: boolean;
+};
+
+/**
+ * Área 16:9 do vídeo: só a thumbnail guardada no painel, sem player
+ * embutido (o vídeo não roda dentro do ambiente — decisão do usuário em
+ * 2026-12-21). Clicar na thumbnail abre o vídeo no YouTube em nova aba.
+ * A primeira thumbnail exibida fica: se um refresh devolver outra URL para
+ * o mesmo vídeo, a imagem não troca nem recarrega — só muda se a atual
+ * falhar ou se o vídeo do card mudar.
+ */
+const VideoThumb = memo(function VideoThumb({ title, url, thumbnailUrl, badge }: { title: string; url: string; thumbnailUrl?: string | null; badge?: ReactNode }) {
   const [failedThumbs, setFailedThumbs] = useState<string[]>([]);
-  // Carregamento travado (sem onLoad em 7s): oferece o caminho do YouTube
-  // sem desmontar o iframe, que pode ainda concluir atrás do aviso.
-  useEffect(() => {
-    if (!playing || playerLoaded || blocked) return;
-    const t = setTimeout(() => setStalled(true), 7000);
-    return () => clearTimeout(t);
-  }, [playing, playerLoaded, blocked, attempt]);
   const id = youtubeId(url);
   const derivedThumb = id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : null;
-  // A primeira thumbnail exibida fica: se o servidor devolver outra URL para
-  // o mesmo vídeo num refresh (link assinado novo), a imagem NÃO troca nem
-  // recarrega — só muda se a atual falhar ou se o vídeo do card mudar.
   const stableThumbRef = useRef<{ id: string | null; src: string | null }>({ id: null, src: null });
   if (stableThumbRef.current.id !== id) stableThumbRef.current = { id, src: null };
-  const candidate = [thumbnailUrl, derivedThumb].find((s): s is string => !!s && !failedThumbs.includes(s)) ?? null;
+  const candidate = [thumbnailUrl, derivedThumb].find((x): x is string => !!x && !failedThumbs.includes(x)) ?? null;
   if (!stableThumbRef.current.src || failedThumbs.includes(stableThumbRef.current.src)) {
     stableThumbRef.current.src = candidate;
   }
   const thumb = stableThumbRef.current.src;
-  const stop = (e: { preventDefault: () => void; stopPropagation: () => void }) => { e.preventDefault(); e.stopPropagation(); };
-  const start = () => { setBlocked(false); setStalled(false); setPlayerLoaded(false); setAttempt((a) => a + 1); setPlaying(true); };
-  const backToThumb = () => { setPlaying(false); setPlayerLoaded(false); setBlocked(false); setStalled(false); };
-  const onPlayerLoad = (e: { currentTarget: HTMLIFrameElement }) => {
-    let href: string | null = null;
-    try { href = e.currentTarget.contentWindow?.location.href ?? null; } catch { href = null; }
-    if (href && (href.startsWith("about:") || href.startsWith("chrome-error:"))) { setBlocked(true); setStalled(false); return; }
-    setPlayerLoaded(true); setStalled(false);
-  };
-  return (
-    <div className="w-full">
-      <div className="relative aspect-video w-full overflow-hidden bg-[var(--surface2)]">
-        {thumb
-          ? <img src={thumb} alt={playing && !blocked ? "" : `Thumbnail de ${title}`} aria-hidden={(playing && !blocked) || undefined} className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" draggable={false} onError={() => setFailedThumbs((f) => [...f, thumb])} />
-          : <div className="absolute inset-0 flex items-center justify-center text-[var(--dim)]"><Play size={40} /></div>}
-        {playing && id && blocked ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-black/45 px-4 text-center">
-            <p className="text-sm font-bold text-white">O app bloqueou o player aqui dentro.</p>
-            <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-              aria-label={`Assistir ${title} no YouTube`}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-base font-extrabold text-white shadow-[0_16px_32px_-10px_rgba(216,30,60,0.85)] transition hover:brightness-110">
-              <Play size={18} fill="currentColor" /> Assistir no YouTube
-            </a>
-            <button type="button" onClick={(e) => { stop(e); start(); }}
-              className="text-xs font-bold text-white/85 underline-offset-2 hover:underline">
-              Tentar o player de novo
-            </button>
-            <button type="button"
-              onClick={(e) => { stop(e); backToThumb(); }}
-              aria-label={`Voltar à thumbnail de ${title}`}
-              className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur-xl text-xs font-extrabold text-white ring-1 ring-white/40 transition hover:bg-[var(--accent)]">
-              <X size={14} /> Voltar à thumb
-            </button>
-          </div>
-        ) : playing && id ? (
-          <>
-            <iframe
-              ref={iframeRef}
-              key={attempt}
-              src={`https://www.youtube.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1`}
-              title={title}
-              className="absolute inset-0 h-full w-full border-0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              loading="eager"
-              referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={onPlayerLoad}
-            />
-            {!playerLoaded && !stalled && (
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 px-4 text-center text-white" role="status">
-                <LoaderCircle size={28} className="animate-spin" />
-                <span className="text-sm font-bold">Carregando o player…</span>
-              </div>
-            )}
-            {stalled && !playerLoaded && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-black/60 px-4 text-center">
-                <p className="pointer-events-none text-sm font-bold text-white">O player está demorando para carregar aqui.</p>
-                <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-                  aria-label={`Assistir ${title} no YouTube`}
-                  className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 text-base font-extrabold text-white shadow-[0_16px_32px_-10px_rgba(216,30,60,0.85)] transition hover:brightness-110">
-                  <Play size={18} fill="currentColor" /> Assistir no YouTube
-                </a>
-              </div>
-            )}
-            <button type="button"
-              onClick={(e) => { stop(e); backToThumb(); }}
-              aria-label={`Voltar à thumbnail de ${title}`}
-              className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur-xl text-xs font-extrabold text-white ring-1 ring-white/40 transition hover:bg-[var(--accent)]">
-              <X size={14} /> Voltar à thumb
-            </button>
-          </>
-        ) : (
-          <>
-            {id && (
-              <button type="button"
-                onClick={(e) => { stop(e); start(); }}
-                aria-label={`Assistir ${title} no painel`}
-                className="group absolute inset-0 flex items-center justify-center bg-black/10 transition hover:bg-black/30">
-                <span className="flex h-14 w-20 items-center justify-center rounded-2xl bg-[var(--accent)] text-white shadow-[0_16px_32px_-10px_rgba(216,30,60,0.85)] transition group-hover:scale-105">
-                  <Play size={28} fill="currentColor" />
-                </span>
-              </button>
-            )}
-            {badge}
-          </>
-        )}
-      </div>
-      {playing && id && !blocked && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-white/65 px-3.5 py-2 text-xs text-zinc-800 backdrop-blur-xl">
-          <span className="font-medium text-zinc-600">Não carregou aqui dentro?</span>
-          <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-            aria-label={`Assistir ${title} no YouTube`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:brightness-110">
+  const inner = (
+    <>
+      {thumb
+        ? <img src={thumb} alt={`Thumbnail de ${title}`} className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" draggable={false} onError={() => setFailedThumbs((f) => [...f, thumb])} />
+        : <div className="absolute inset-0 flex items-center justify-center text-[var(--dim)]"><Play size={40} /></div>}
+      {url && (
+        <>
+          <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition group-hover:bg-black/30">
+            <span className="flex h-14 w-20 items-center justify-center rounded-2xl bg-[var(--accent)] text-white shadow-[0_16px_32px_-10px_rgba(216,30,60,0.85)] transition group-hover:scale-105">
+              <Play size={28} fill="currentColor" />
+            </span>
+          </span>
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-extrabold text-white backdrop-blur-xl">
             <Play size={12} fill="currentColor" /> Assistir no YouTube <ExternalLink size={12} />
-          </a>
-        </div>
+          </span>
+        </>
       )}
+      {badge}
+    </>
+  );
+  return (
+    <div className="relative aspect-video w-full overflow-hidden bg-[var(--surface2)]">
+      {url
+        ? <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Assistir ${title} no YouTube`} className="group absolute inset-0 block">{inner}</a>
+        : inner}
     </div>
+  );
+});
+
+/**
+ * Imagem cuja URL não troca no meio da sessão: se um refresh devolver outra
+ * URL para a mesma imagem (link novo), a exibida continua — sem recarregar
+ * nem piscar. Só troca se a atual falhar (aí cai para a mais recente) ou se
+ * a identidade da imagem mudar (outra pose/thumb no mesmo lugar).
+ */
+const StableImg = memo(function StableImg({ src, alt, className }: {
+  src: string; alt: string; className: string;
+}) {
+  // Quem chama passa key=<identidade da imagem>: identidade nova remonta
+  // com a URL nova; mesma identidade mantém a primeira URL da sessão.
+  const [shown, setShown] = useState(src);
+  return (
+    <img src={shown} alt={alt} className={className} loading="lazy" decoding="async" draggable={false}
+      onError={() => { if (src !== shown) setShown(src); }} />
   );
 });
 
@@ -322,6 +345,111 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
+/**
+ * Overlay da busca manual de tendências. Componente isolado: o relógio de
+ * segundos re-renderiza só este cartão, nunca a página atrás. O véu é
+ * pointer-events-none de propósito — ele comunica "carregando" sem travar
+ * digitação, scroll ou modal; minimizar devolve a tela inteira e
+ * a conclusão chega pelo toast.
+ */
+const TrendSearchOverlay = memo(function TrendSearchOverlay({ search, progress, onMinimize, onClose }: {
+  search: ManualTrendSearch; progress: string;
+  onMinimize: () => void; onClose: () => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const working = search.phase === "enviando" || search.phase === "buscando";
+  useEffect(() => {
+    if (!working) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [working]);
+  const elapsed = Math.max(0, Math.floor((now - search.startedAt) / 1000));
+  const elapsedLabel = elapsed < 60 ? `há ${elapsed}s` : `há ${Math.floor(elapsed / 60)}min ${String(elapsed % 60).padStart(2, "0")}s`;
+  const steps = [
+    { label: "Pedido enviado ao agente", done: search.phase !== "enviando", current: search.phase === "enviando" },
+    { label: "Buscando vídeos em alta no seu nicho", done: search.phase === "concluido", current: search.phase === "buscando" },
+    { label: "Salvando os novos cards no grid", done: search.phase === "concluido", current: false },
+  ];
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[45] flex items-center justify-center bg-zinc-900/25 px-4 pb-safe pt-4"
+      role="status" aria-live="polite"
+      aria-label={search.phase === "concluido" ? "Busca de tendências concluída"
+        : search.phase === "erro" ? "A busca de tendências não concluiu"
+        : "Buscando tendências, aguarde"}>
+      <div className={`w-full max-w-sm rounded-[1.75rem] border border-white/60 bg-gradient-to-b from-white/90 to-white/75 p-5 text-zinc-900 shadow-[0_32px_64px_-24px_rgba(90,45,60,0.55),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl backdrop-saturate-150 ${search.leaving ? "overlay-leaving" : "overlay-enter"}`}>
+        <div className="flex items-start gap-3">
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_26px_-10px_rgba(216,30,60,0.9)] ${search.phase === "concluido" ? "bg-emerald-500" : "bg-[var(--accent)]"}`}>
+            {search.phase === "concluido"
+              ? <Check size={22} />
+              : search.phase === "erro"
+                ? <CircleAlert size={22} />
+                : <LoaderCircle size={22} className="animate-spin" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-black leading-tight tracking-tight">
+              {search.phase === "concluido" ? "Tendências atualizadas"
+                : search.phase === "erro" ? "A busca não concluiu"
+                : "Buscando tendências…"}
+            </h2>
+            <p className="mt-0.5 text-sm font-medium text-zinc-600">
+              {search.phase === "concluido" ? "Os novos vídeos já estão no grid de Ideias."
+                : search.phase === "erro" ? "Nada foi apagado — o grid continua como estava."
+                : `O agente está procurando os vídeos em alta ${elapsedLabel}.`}
+            </p>
+          </div>
+        </div>
+
+        {working && (
+          <div aria-hidden="true" className="mt-4 h-1.5 overflow-hidden rounded-full bg-red-100">
+            <div className="overlay-bar-slide h-full w-1/3 rounded-full bg-[var(--accent)]" />
+          </div>
+        )}
+
+        {search.phase !== "erro" ? (
+          <ol className="mt-4 space-y-2">
+            {steps.map((s) => (
+              <li key={s.label} className={`flex items-center gap-2.5 text-sm ${s.done ? "font-bold text-zinc-800" : s.current ? "font-bold text-zinc-900" : "font-medium text-zinc-500"}`}>
+                <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-white/70 ${s.done ? "bg-emerald-100 text-emerald-700" : s.current ? "bg-red-100 text-[var(--accent)]" : "bg-white/70 text-zinc-400"}`}>
+                  {s.done ? <Check size={12} /> : s.current ? <LoaderCircle size={12} className="animate-spin" /> : <Clock size={12} />}
+                </span>
+                {s.label}
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-4 max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-red-100/70 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+            {search.error || "Motivo não registrado — veja o pedido em “Pedidos ao agente”."}
+          </p>
+        )}
+
+        {working && progress && progress !== "Agente trabalhando…" && (
+          <p className="mt-3 line-clamp-2 text-xs font-medium leading-snug text-zinc-500">{progress}</p>
+        )}
+
+        <div className="pointer-events-auto mt-5 flex flex-wrap gap-2">
+          {working ? (
+            <button type="button" onClick={onMinimize}
+              aria-label="Continuar usando o painel enquanto a busca roda em segundo plano"
+              className={ghostCls}>
+              Continuar usando o painel
+            </button>
+          ) : search.phase === "erro" ? (
+            <button type="button" onClick={onClose} aria-label="Fechar o aviso da busca de tendências" className={btnCls}>
+              Entendi, fechar
+            </button>
+          ) : null}
+          {working && (
+            <p className="w-full text-xs leading-snug text-zinc-500">
+              Pode continuar digitando, rolando e assistindo — nada aqui trava o painel.
+              Quando terminar, este aviso some e um toast confirma.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});
+
 export function App() {
   const queryClient = useQueryClient();
   // Aba ativa persistente: nem um recarregamento da página te joga de volta
@@ -345,6 +473,37 @@ export function App() {
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["state"] });
   }, [queryClient]);
+
+  // Busca MANUAL de tendências: overlay sobre a página até concluir, para
+  // ficar claro quando terminou. Refresh automático/cron não passa por
+  // aqui — continua silencioso, sem overlay e sem piscar.
+  const [manualSearch, setManualSearch] = useState<ManualTrendSearch | null>(null);
+  const manualSearchRef = useRef<ManualTrendSearch | null>(null);
+  manualSearchRef.current = manualSearch;
+  const manualTimersRef = useRef<number[]>([]);
+  const clearManualTimers = useCallback(() => {
+    for (const t of manualTimersRef.current) window.clearTimeout(t);
+    manualTimersRef.current = [];
+  }, []);
+  const startManualSearch = useCallback(() => {
+    clearManualTimers();
+    setManualSearch({ requestId: null, startedAt: Date.now(), phase: "enviando", error: "", minimized: false, leaving: false });
+  }, [clearManualTimers]);
+  const attachManualSearch = useCallback((requestId: number) => {
+    setManualSearch((m) => (m ? { ...m, requestId, phase: "buscando" } : m));
+    invalidate();
+  }, [invalidate]);
+  const failManualSearch = useCallback((message: string) => {
+    setManualSearch((m) => (m ? { ...m, phase: "erro", error: message } : m));
+  }, []);
+  const minimizeManualSearch = useCallback(() => {
+    setManualSearch((m) => (m ? { ...m, minimized: true } : m));
+  }, []);
+  const closeManualSearch = useCallback(() => {
+    clearManualTimers();
+    setManualSearch(null);
+  }, [clearManualTimers]);
+  useEffect(() => clearManualTimers, [clearManualTimers]);
 
   // Atualização em segundo plano, silenciosa e incremental: busca o estado
   // novo e mescla no atual (structural sharing do React Query), sem remontar
@@ -375,7 +534,8 @@ export function App() {
         }
         return cached;
       }
-      return api.getState({});
+      // Merge silencioso: só o que mudou de verdade troca de referência.
+      return mergeState(cached, await api.getState({}));
     },
     // Polling só acelera enquanto há pedido do agente rodando. Roda mesmo
     // com a página oculta/sem foco: aplicar dados novos é inofensivo (nada
@@ -384,10 +544,19 @@ export function App() {
     refetchInterval: (query) =>
       query.state.data?.requests.some((r) => r.status === "recebido" || r.status === "trabalhando") ? 6000 : 30000,
     refetchIntervalInBackground: true,
-    refetchOnWindowFocus: true,
+    // NÃO refetch ao focar a janela: o SDK já desliga isso por padrão e
+    // aqui estava ligado — cada volta ao painel disparava um getState
+    // completo e uma repintura, mesmo sem nada ter mudado. O polling e a
+    // invalidação do servidor (só em conclusão) cobrem a atualização.
+    refetchOnWindowFocus: false,
     // Refetch nunca troca a tela por loading/vazio: o conteúdo atual fica
     // até o novo chegar, e só o que mudou é aplicado no lugar.
     placeholderData: keepPreviousData,
+    structuralSharing: true,
+    // Sem isto, cada polling re-renderizava o App inteiro duas vezes
+    // (fetchStatus liga/desliga) mesmo com dados idênticos — repintura
+    // da grade glass a cada execução. Só data/error/isPending acordam a UI.
+    notifyOnChangeProps: ["data", "error", "isPending"],
   });
   const mut = useCallback(<T,>(fn: (a: T) => Promise<{ message?: string }>) =>
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -491,6 +660,8 @@ export function App() {
   }, [data]);
 
   // Conclusão de pedido em segundo plano: toast discreto, sem roubar foco.
+  // A busca manual de tendências tem confirmação própria (overlay + toast
+  // específico), então o toast genérico dela é suprimido para não duplicar.
   const prevReqRef = useRef<Map<number, string> | null>(null);
   useEffect(() => {
     if (!data) return;
@@ -499,6 +670,7 @@ export function App() {
       for (const r of data.requests) {
         const before = prev.get(r.id);
         if (!before || before === r.status || (before !== "recebido" && before !== "trabalhando")) continue;
+        if (manualSearchRef.current?.requestId === r.id) continue;
         if (r.status === "concluido") pushToast(`Pedido #${r.id} concluído — painel atualizado em segundo plano.`, "done");
         else if (r.status === "aguardando_confirmacao") pushToast(`Pedido #${r.id} aguardando sua confirmação.`);
         else if (r.status === "erro") pushToast(`Pedido #${r.id} falhou — veja em “Pedidos ao agente”.`, "error");
@@ -506,6 +678,45 @@ export function App() {
     }
     prevReqRef.current = new Map(data.requests.map((r) => [r.id, r.status]));
   }, [data, pushToast]);
+
+  // Overlay da busca manual acompanha o pedido até o fim: concluiu, mostra
+  // o check por um instante, some com fade e confirma no toast. Erro fica
+  // visível no overlay até fechar/minimizar (com toast também).
+  useEffect(() => {
+    const m = manualSearch;
+    if (!m || m.requestId == null || !data || m.phase === "concluido" || m.phase === "erro") return;
+    const req = data.requests.find((r) => r.id === m.requestId);
+    if (!req) return;
+    if (req.status === "concluido") {
+      const freshCount = data.trends.filter((t) => t.state === "nova").length;
+      // Minimizado pelo usuário: não volta para a tela — só o toast confirma.
+      if (m.minimized) {
+        setManualSearch(null);
+        pushToast(freshCount > 0
+          ? `Tendências atualizadas — ${freshCount} ${freshCount === 1 ? "vídeo novo" : "vídeos novos"} no grid de Ideias.`
+          : "Busca de tendências concluída — nenhum vídeo novo fora do histórico desta vez.", "done");
+        return;
+      }
+      setManualSearch({ ...m, phase: "concluido" });
+      clearManualTimers();
+      manualTimersRef.current = [
+        window.setTimeout(() => {
+          setManualSearch((cur) => (cur && cur.requestId === m.requestId ? { ...cur, leaving: true } : cur));
+        }, 1500),
+        window.setTimeout(() => {
+          setManualSearch((cur) => (cur && cur.requestId === m.requestId ? null : cur));
+          pushToast(freshCount > 0
+            ? `Tendências atualizadas — ${freshCount} ${freshCount === 1 ? "vídeo novo" : "vídeos novos"} no grid. As salvas ficam em “Salvas / histórico”.`
+            : "Busca concluída — nenhum vídeo novo fora do histórico desta vez.", "done");
+        }, 1850),
+      ];
+    } else if (req.status === "erro" || req.status === "aguardando_confirmacao") {
+      const message = req.result || req.progress || "A busca não concluiu. Veja o pedido na sidebar.";
+      pushToast("A busca de tendências não concluiu — veja o motivo em “Pedidos ao agente”.", "error");
+      if (m.minimized) { setManualSearch(null); return; }
+      setManualSearch({ ...m, phase: "erro", error: message });
+    }
+  }, [data, manualSearch, pushToast, clearManualTimers]);
 
   const lastErrorRef = useRef("");
   useEffect(() => {
@@ -594,18 +805,22 @@ export function App() {
         {data && (
           <>
             {/* Todas as abas ficam montadas (só ocultas): trocar de aba ou
-                receber dados novos nunca apaga rascunho, player ou posição. */}
+                receber dados novos nunca apaga rascunho ou posição. */}
             <div className={activeTab === "ideias" ? "" : "hidden"}>
-              <IdeiasPanel trends={data.trends} settings={data.settings} ideasCount={data.ideas.length} mut={mut} goQuadro={goQuadro} active={activeTab === "ideias"} transcriptions={data.transcriptions} requests={data.requests} />
+              <IdeiasPanel trends={data.trends} settings={data.settings} ideasCount={data.ideas.length} mut={mut} goQuadro={goQuadro} transcriptions={data.transcriptions} requests={data.requests}
+                manualSearchActive={!!manualSearch && manualSearch.phase !== "erro"}
+                onManualSearchStart={startManualSearch} onManualSearchAttach={attachManualSearch} onManualSearchFail={failManualSearch} />
             </div>
             <div className={activeTab === "quadro" ? "" : "hidden"}>
-              <QuadroPanel ideas={data.ideas} requests={data.requests} mut={mut} />
+              <QuadroPanel ideas={data.ideas} requests={data.requests} mut={mut}
+                thumbPoses={data.thumbPoses} poseSelections={data.poseSelections}
+                thumbnails={data.thumbnails} thumbReferences={data.thumbReferences} />
             </div>
             <div className={activeTab === "lives" ? "" : "hidden"}>
               <LivesPanel lives={data.lives} mut={mut} />
             </div>
             <div className={activeTab === "painel" ? "" : "hidden"}>
-              <PainelPanel channel={data.channel} settings={data.settings} mut={mut} goConexoes={goConexoes} active={activeTab === "painel"} />
+              <PainelPanel channel={data.channel} settings={data.settings} mut={mut} goConexoes={goConexoes} />
             </div>
             <div className={activeTab === "upload" ? "" : "hidden"}>
               <UploadPanel uploads={data.uploads} mut={mut} />
@@ -680,6 +895,19 @@ export function App() {
           ))}
       </div>
 
+      {/* Overlay só da busca manual de tendências: cobre a página com um
+          véu leve e o cartão de progresso, mas NÃO bloqueia nada — cliques,
+          digitação, scroll e modal continuam funcionando por baixo
+          (pointer-events-none; só os botões do cartão recebem clique).
+          Fica abaixo do modal de thumbnails (z-50). */}
+      {manualSearch && !manualSearch.minimized && (
+        <TrendSearchOverlay search={manualSearch}
+          progress={manualSearch.requestId != null
+            ? (data?.requests.find((r) => r.id === manualSearch.requestId)?.progress ?? "")
+            : ""}
+          onMinimize={minimizeManualSearch} onClose={closeManualSearch} />
+      )}
+
       <nav aria-label="Áreas do painel" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/60 bg-white/55 pb-safe shadow-[0_-18px_40px_-28px_rgba(90,45,60,0.55),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop-saturate-150">
         <div className="mx-auto grid max-w-6xl grid-cols-8 gap-1 px-1.5 py-1.5">
           {TABS.map(({ id, label, icon: Icon }) => (
@@ -702,6 +930,7 @@ const REQUEST_TYPE_LABELS: Record<string, string> = {
   tendencias: "Tendências", ideias_live: "Ideias de live", painel_canal: "Painel do canal",
   seo: "SEO", engajamento: "Engajamento", preparo_upload: "Upload", resposta_comentario: "Resposta a comentário",
   transcricao_roteiro: "Transcrição + roteiro", roteiro_ideia: "Roteiro da ideia",
+  thumbnails: "Thumbnails A/B", thumbnail_refazer: "Refazer thumbnail",
 };
 type AgentRequest = State["requests"][number];
 
@@ -812,7 +1041,10 @@ function RequestsSidebar({ requests, loading, onCollapse, onCloseDrawer, closeRe
       </div>
       <p role="status" className={`flex h-9 items-center gap-2 border-b border-white/60 px-4 text-[13px] font-bold text-zinc-800 transition-[background-color] duration-300 ${activeCount > 0 ? "bg-red-50/70" : "bg-transparent"}`}>
         <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center">
-          {activeCount > 0 && <LoaderCircle size={15} className="animate-spin text-[var(--accent)]" />}
+          {/* Ponto pulsante em vez de mais um spinner: durante uma execução
+              já giram o pill de segundo plano e o StatusPill do pedido;
+              cada spinner sobre glass força repintura do blur ao redor. */}
+          {activeCount > 0 && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--accent)]" />}
         </span>
         <span className="truncate">{activeCount > 0
           ? (activeCount === 1 ? "1 pedido em andamento." : `${activeCount} pedidos em andamento.`)
@@ -890,6 +1122,7 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
     enabled: !!tr && expanded === "transcript",
     staleTime: Infinity,
     placeholderData: keepPreviousData,
+    notifyOnChangeProps: ["data", "isPending", "error"],
   });
   if (!url) return null;
   const working = status === "working" || localWorking || transcribe.isPending;
@@ -1018,14 +1251,30 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
   );
 });
 
-function TrendCard({ t, mut, active, transcription, transcribeStatus, transcribeError }: {
-  t: Trend; mut: Mut; active: boolean;
+/**
+ * Card de tendência. No grid só entram as novas; a salva vive no accordion
+ * "Salvas / histórico" no fim da página (sem botões de salvar de novo, para
+ * não duplicar a ideia no quadro). Ao salvar, o card conclui no lugar
+ * (lingering) e só depois esmaece e migra para o accordion — mesmo padrão
+ * do Quadro/Engajamento, sem a grade pular. Entrada com fade curto para o
+ * lote novo não "piscar" ao chegar em segundo plano.
+ */
+function TrendCard({ t, mut, transcription, transcribeStatus, transcribeError, lingering = false, fading = false, goQuadro }: {
+  t: Trend; mut: Mut;
   transcription: Transcription | null; transcribeStatus: "none" | "working" | "error"; transcribeError: string;
+  lingering?: boolean; fading?: boolean; goQuadro?: () => void;
 }) {
   const act = mut((a: "salvar" | "descartar" | "projeto") => api.trendAction({ id: t.id, action: a }));
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const saved = t.state === "salva";
+  const run = (a: "salvar" | "descartar" | "projeto") => {
+    setPendingAction(a);
+    act.mutate(a, { onSettled: () => setPendingAction(null) });
+  };
   return (
-    <article className={`${cardCls} flex flex-col gap-3 p-0 overflow-hidden`}>
-      <VideoPlayer title={t.title} url={t.url} thumbnailUrl={t.thumbnailUrl} suspended={!active} badge={<>
+    <article data-trend-id={t.id} aria-hidden={fading || undefined}
+      className={`${cardCls} card-enter flex flex-col gap-3 overflow-hidden p-0 transition-opacity duration-300 motion-reduce:transition-none ${fading ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+      <VideoThumb title={t.title} url={t.url} thumbnailUrl={t.thumbnailUrl} badge={<>
         <span className="absolute right-2 top-2 rounded-full bg-[var(--accent)] px-3 py-1 text-sm font-black text-white shadow-[0_10px_22px_-8px_rgba(216,30,60,0.95)]" aria-label={`Score de oportunidade ${t.score} de 100`}>
           {t.score}
         </span>
@@ -1036,16 +1285,53 @@ function TrendCard({ t, mut, active, transcription, transcribeStatus, transcribe
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--dim)]">
           {t.channel && <span>{t.channel}</span>}
           {t.views && <span className="inline-flex items-center gap-1"><Eye size={14} /> {fmtViews(t.views)}</span>}
+          {t.durationSeconds != null && t.durationSeconds > 0 && <span>{fmtVideoDuration(t.durationSeconds)}</span>}
           {t.publishedAt && <span>{fmtDate(t.publishedAt)}</span>}
         </p>
         {t.why && <p className="text-sm"><strong>Por que está em alta:</strong> {t.why}</p>}
         {t.adaptedIdea && <p className="rounded-2xl bg-white/65 px-3.5 py-2.5 text-sm text-zinc-900 ring-1 ring-white/70"><strong className="text-[var(--accent)]">Sua versão:</strong> {t.adaptedIdea}</p>}
         <TranscriptionBlock url={t.url} title={t.title} channel={t.channel}
           tr={transcription} status={transcribeStatus} errorMessage={transcribeError} mut={mut} />
+        {lingering && (
+          <p role="status" className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-100/85 px-3 py-1.5 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70">
+            <Check size={13} /> Salva no quadro — vai para “Salvas / histórico” no fim da página.
+          </p>
+        )}
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
-          <button type="button" className={btnCls} disabled={act.isPending} onClick={() => act.mutate("projeto")}><Rocket size={15} /> Virar projeto</button>
-          <button type="button" className={ghostCls} disabled={act.isPending} onClick={() => act.mutate("salvar")}><Bookmark size={15} /> Salvar ideia</button>
-          <button type="button" className={ghostCls} disabled={act.isPending} onClick={() => act.mutate("descartar")} aria-label={`Descartar ${t.title}`}><X size={15} /></button>
+          {t.state === "descartada" ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3.5 py-2 text-sm font-extrabold text-zinc-600 ring-1 ring-white/70">
+              <X size={15} /> Descartada
+            </span>
+          ) : saved ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/85 px-3.5 py-2 text-sm font-extrabold text-emerald-800 ring-1 ring-white/70">
+                <Check size={15} /> Salva no quadro
+              </span>
+              {goQuadro && (
+                <button type="button" className={ghostCls} onClick={goQuadro}>
+                  <LayoutGrid size={15} /> Abrir o quadro
+                </button>
+              )}
+              <button type="button" className={ghostCls} disabled={act.isPending || lingering}
+                onClick={() => run("descartar")}
+                aria-label={`Remover ${t.title} do histórico de salvas (a ideia no quadro não é apagada)`}>
+                {pendingAction === "descartar" ? <LoaderCircle size={15} className="animate-spin" /> : <Trash2 size={15} />}
+                Remover do histórico
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" className={btnCls} disabled={act.isPending} onClick={() => run("projeto")}>
+                {pendingAction === "projeto" ? <LoaderCircle size={15} className="animate-spin" /> : <Rocket size={15} />} Virar projeto
+              </button>
+              <button type="button" className={ghostCls} disabled={act.isPending} onClick={() => run("salvar")}>
+                {pendingAction === "salvar" ? <LoaderCircle size={15} className="animate-spin" /> : <Bookmark size={15} />} Salvar ideia
+              </button>
+              <button type="button" className={ghostCls} disabled={act.isPending} onClick={() => run("descartar")} aria-label={`Descartar ${t.title}`}>
+                {pendingAction === "descartar" ? <LoaderCircle size={15} className="animate-spin" /> : <X size={15} />}
+              </button>
+            </>
+          )}
           {t.url && <a className={ghostCls} href={t.url} target="_blank" rel="noreferrer">Ver no YouTube <ExternalLink size={14} /></a>}
         </div>
         {t.source && <p className="text-xs text-[var(--dim)]">Fonte: {t.source} · coletado em {fmtDateTime(t.fetchedAt)}</p>}
@@ -1054,12 +1340,29 @@ function TrendCard({ t, mut, active, transcription, transcribeStatus, transcribe
   );
 }
 
-const TrendSearchForm = memo(function TrendSearchForm({ niche, mut }: { niche: string; mut: Mut }) {
+/**
+ * Busca manual de tendências: dispara o overlay na hora (antes mesmo do
+ * pedido existir) e entrega o requestId para o App acompanhar até o fim.
+ * Mutation própria, sem o toast genérico do mut() — a confirmação é o
+ * overlay + toast específico ao concluir.
+ */
+const TrendSearchForm = memo(function TrendSearchForm({ niche, manualSearchActive, onManualSearchStart, onManualSearchAttach, onManualSearchFail }: {
+  niche: string; manualSearchActive: boolean;
+  onManualSearchStart: () => void;
+  onManualSearchAttach: (requestId: number) => void;
+  onManualSearchFail: (message: string) => void;
+}) {
   const [keyword, setKeyword] = useDraftState("ideias-palavra-chave", "");
   const [period, setPeriod] = useDraftState("ideias-periodo", "7 dias");
-  const refresh = mut(() => api.refreshTrends({ keyword: keyword.trim(), period }));
+  const refresh = useMutation({
+    mutationFn: () => api.refreshTrends({ keyword: keyword.trim(), period }),
+    onMutate: () => onManualSearchStart(),
+    onSuccess: (r) => onManualSearchAttach(r.requestId),
+    onError: (e) => onManualSearchFail(e instanceof Error ? e.message : "Não consegui enviar o pedido de busca. Tente de novo."),
+  });
+  const searching = manualSearchActive || refresh.isPending;
   return (
-    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); refresh.mutate(undefined as never); }}>
+    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (!searching) refresh.mutate(); }}>
       <label className="min-w-44 flex-1">
         <span className="sr-only">Palavra-chave do nicho</span>
         <input {...FIELDS.refreshTrends.keyword} data-focus-key="ideias-palavra-chave" className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder={`Palavra-chave (padrão: ${niche})`} />
@@ -1070,8 +1373,10 @@ const TrendSearchForm = memo(function TrendSearchForm({ niche, mut }: { niche: s
           <option>24 horas</option><option>7 dias</option><option>30 dias</option>
         </select>
       </label>
-      <button type="submit" className={btnCls} disabled={refresh.isPending}>
-        {refresh.isPending ? <LoaderCircle size={16} className="animate-spin" /> : <Sparkles size={16} />} Buscar tendências com a IA
+      <button type="submit" className={btnCls} disabled={searching}
+        aria-label={searching ? "Buscando tendências, aguarde a conclusão" : "Buscar tendências com a IA"}>
+        {searching ? <LoaderCircle size={16} className="animate-spin" /> : <Sparkles size={16} />}
+        {searching ? "Buscando tendências…" : "Buscar tendências com a IA"}
       </button>
     </form>
   );
@@ -1117,14 +1422,123 @@ function transcribeStateFor(videoId: string | null, requests: State["requests"])
   return { status: "none", error: "" };
 }
 
-function Ideias({ trends, settings, ideasCount, mut, goQuadro, active, transcriptions, requests }: {
+function Ideias({ trends, settings, ideasCount, mut, goQuadro, transcriptions, requests, manualSearchActive, onManualSearchStart, onManualSearchAttach, onManualSearchFail }: {
   trends: State["trends"]; settings: State["settings"]; ideasCount: number; mut: Mut;
-  goQuadro: () => void; active: boolean;
+  goQuadro: () => void;
   transcriptions: State["transcriptions"]; requests: State["requests"];
+  manualSearchActive: boolean;
+  onManualSearchStart: () => void;
+  onManualSearchAttach: (requestId: number) => void;
+  onManualSearchFail: (message: string) => void;
 }) {
   const [filter, setFilter] = useDraftState("ideias-filtro", "");
-  const visible = useMemo(() => trends.filter((t) => t.state !== "descartada"
-    && (!filter || `${t.title} ${t.channel} ${t.keyword}`.toLowerCase().includes(filter.toLowerCase()))), [trends, filter]);
+  const matchesFilter = useCallback((t: Trend) =>
+    !filter || `${t.title} ${t.channel} ${t.keyword}`.toLowerCase().includes(filter.toLowerCase()), [filter]);
+
+  // Grid = só tendências novas para avaliar. Referência já salva no quadro
+  // sai do grid e vive no accordion "Salvas / histórico" no fim da página
+  // (mesmo padrão de Engajamento/Quadro). Vídeo já salvo que um lote antigo
+  // duplicou como "nova" também não volta ao grid — e a chave do card
+  // nunca duplica (duas linhas com a mesma URL quebravam a reconciliação
+  // do React e faziam o grid piscar/remontar a cada execução).
+  const { freshAll, savedAll } = useMemo(() => {
+    const saved = trends.filter((t) => t.state === "salva");
+    const savedVideoIds = new Set(saved.map((t) => youtubeId(t.url)).filter(Boolean));
+    const savedUrls = new Set(saved.map((t) => t.url).filter(Boolean));
+    const seen = new Set<string>();
+    const fresh: Trend[] = [];
+    for (const t of trends) {
+      if (t.state === "salva" || t.state === "descartada") continue;
+      // Short escondido do grid sem apagar a linha (mesmo padrão da
+      // duplicata): não aparece, não conta como nova, não volta.
+      if (isShortTrend(t)) continue;
+      const vid = youtubeId(t.url);
+      if ((vid && savedVideoIds.has(vid)) || (t.url && savedUrls.has(t.url))) continue;
+      const key = vid ?? (t.url || `id-${t.id}`);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      fresh.push(t);
+    }
+    // Salvas deduplicadas pelo mesmo vídeo (histórico limpo, uma por vídeo).
+    const seenSaved = new Set<string>();
+    const savedDeduped = saved.filter((t) => {
+      const key = youtubeId(t.url) ?? (t.url || `id-${t.id}`);
+      if (seenSaved.has(key)) return false;
+      seenSaved.add(key);
+      return true;
+    });
+    return { freshAll: fresh, savedAll: savedDeduped };
+  }, [trends]);
+
+  // Migração suave ao salvar/descartar nesta sessão: o card conclui no
+  // lugar por alguns segundos, esmaece e só então sai do grid (para o
+  // accordion, no caso da salva). Na primeira leitura, salvas já nascem
+  // no accordion. Espera pausa se o usuário digita ou está com foco no card.
+  const [salvasOpen, setSalvasOpen] = useDraftState("ideias-salvas-aberto", false);
+  const [lingering, setLingering] = useState<ReadonlySet<number>>(() => new Set());
+  const [fading, setFading] = useState<ReadonlySet<number>>(() => new Set());
+  const rootRef = useRef<HTMLDivElement>(null);
+  const timersRef = useRef(new Map<number, number>());
+  const prevStateRef = useRef<Map<number, string> | null>(null);
+  const cancelMigration = useCallback((id: number) => {
+    const t = timersRef.current.get(id);
+    if (t != null) { window.clearTimeout(t); timersRef.current.delete(id); }
+  }, []);
+  const scheduleMigration = useCallback((id: number, delay: number, attempts = 0) => {
+    cancelMigration(id);
+    const t = window.setTimeout(() => {
+      timersRef.current.delete(id);
+      const root = rootRef.current;
+      const activeEl = document.activeElement;
+      const cardEl = root?.querySelector(`[data-trend-id="${id}"]`);
+      const typing = !!(root && activeEl instanceof HTMLElement && root.contains(activeEl)
+        && (activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement || activeEl.isContentEditable));
+      const focusInCard = !!(cardEl && activeEl instanceof HTMLElement && cardEl.contains(activeEl));
+      if ((typing || focusInCard) && attempts < 4) {
+        scheduleMigration(id, 3000, attempts + 1);
+        return;
+      }
+      setFading((prev) => new Set(prev).add(id));
+      const t2 = window.setTimeout(() => {
+        timersRef.current.delete(id);
+        setLingering((prev) => { const n = new Set(prev); n.delete(id); return n; });
+        setFading((prev) => { const n = new Set(prev); n.delete(id); return n; });
+      }, 400);
+      timersRef.current.set(id, t2);
+    }, delay);
+    timersRef.current.set(id, t);
+  }, [cancelMigration]);
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => { for (const t of timers.values()) window.clearTimeout(t); timers.clear(); };
+  }, []);
+  useEffect(() => {
+    const prev = prevStateRef.current;
+    prevStateRef.current = new Map(trends.map((t) => [t.id, t.state]));
+    if (!prev) return;
+    for (const t of trends) {
+      const before = prev.get(t.id);
+      if (before == null || before === t.state) continue;
+      if (before !== "salva" && t.state === "salva") {
+        setLingering((p) => new Set(p).add(t.id));
+        scheduleMigration(t.id, TREND_LINGER_MS);
+      } else if (before !== "descartada" && t.state === "descartada") {
+        // Descartar também sai com fade curto, sem o grid pular de uma vez.
+        setLingering((p) => new Set(p).add(t.id));
+        scheduleMigration(t.id, 350);
+      }
+    }
+  }, [trends, scheduleMigration]);
+
+  const fresh = freshAll.filter(matchesFilter);
+  // Card recém-salvo/descartado ainda aparece no grid enquanto conclui.
+  const lingeringCards = trends.filter((t) => lingering.has(t.id) && matchesFilter(t)
+    && !isShortTrend(t)
+    && !fresh.some((f) => f.id === t.id));
+  const gridCards = [...fresh, ...lingeringCards]
+    .sort((a, b) => trends.indexOf(a) - trends.indexOf(b));
+  const saved = savedAll.filter((t) => matchesFilter(t) && !lingering.has(t.id));
+
   const byVideoId = useMemo(() => new Map(transcriptions.map((tr) => [tr.videoId, tr])), [transcriptions]);
   // Transcrições de vídeos fora do lote atual (URL colada, lote antigo):
   // continuam acessíveis aqui, sem duplicar as que já estão nos cards.
@@ -1149,10 +1563,24 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, active, transcrip
     }
     return out;
   }, [requests, trendVideoIds, byVideoId]);
+
+  const renderTrendCard = (t: Trend) => {
+    const vid = youtubeId(t.url);
+    const st = transcribeStateFor(vid, requests);
+    return <TrendCardPanel key={t.url || `id-${t.id}`} t={t} mut={mut}
+      transcription={(vid && byVideoId.get(vid)) || null}
+      transcribeStatus={st.status} transcribeError={st.error}
+      lingering={lingering.has(t.id) && t.state === "salva"}
+      fading={fading.has(t.id)} goQuadro={goQuadro} />;
+  };
+  const gridCls = "grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4";
+
   return (
-    <Section title="Vídeos em alta no seu nicho" hint={`Nicho: ${settings.niche} · região ${settings.region}. O score estima a oportunidade para o seu canal.`}
+    <Section title="Vídeos em alta no seu nicho" hint={`Nicho: ${settings.niche} · região ${settings.region}. Só vídeos longos — Shorts ficam fora das sugestões. O score estima a oportunidade para o seu canal.`}
       action={<button type="button" className={ghostCls} onClick={goQuadro}><LayoutGrid size={15} /> Quadro de ideias ({ideasCount})</button>}>
-      <TrendSearchForm niche={settings.niche} mut={mut} />
+      <div ref={rootRef} className="space-y-3">
+      <TrendSearchForm niche={settings.niche} manualSearchActive={manualSearchActive}
+        onManualSearchStart={onManualSearchStart} onManualSearchAttach={onManualSearchAttach} onManualSearchFail={onManualSearchFail} />
       <TranscribeUrlForm mut={mut} />
       {trends.length > 0 && (
         <label className="block">
@@ -1160,15 +1588,26 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, active, transcrip
           <input data-focus-key="ideias-filtro" className={inputCls} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filtrar os cards exibidos…" />
         </label>
       )}
-      {visible.length === 0
-        ? <Empty>{trends.length ? "Nenhum card bate com o filtro." : <>Ainda não há tendências coletadas. Toque em <strong>Buscar tendências com a IA</strong> — o agente procura os vídeos em alta do nicho (pela API oficial do YouTube quando o Google estiver conectado) e os cards aparecem aqui. A busca também roda todo dia automaticamente.</>}</Empty>
-        : <div className="grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4">{visible.map((t) => {
-            const vid = youtubeId(t.url);
-            const st = transcribeStateFor(vid, requests);
-            return <TrendCardPanel key={t.url || `id-${t.id}`} t={t} mut={mut} active={active}
-              transcription={(vid && byVideoId.get(vid)) || null}
-              transcribeStatus={st.status} transcribeError={st.error} />;
-          })}</div>}
+      {gridCards.length > 0 && (
+        <h3 className="flex flex-wrap items-center gap-2 pt-1 text-lg font-black tracking-tight text-zinc-900 sm:text-xl">
+          Novas para avaliar
+          <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-extrabold text-[var(--on-accent)]">{fresh.length}</span>
+          {savedAll.length > 0 && (
+            <span className="text-sm font-medium text-zinc-600">
+              As já salvas estão em “Salvas / histórico”, no fim da página.
+            </span>
+          )}
+        </h3>
+      )}
+      {gridCards.length === 0
+        ? <Empty>{filter
+            ? "Nenhuma tendência nova bate com o filtro."
+            : trends.length
+              ? <>Nenhuma tendência nova no grid. {savedAll.length > 0
+                  ? <>As referências já salvas estão em <strong>Salvas / histórico</strong>, no fim da página.</>
+                  : "Busque novas tendências acima para encher o grid de novo."}</>
+              : <>Ainda não há tendências coletadas. Toque em <strong>Buscar tendências com a IA</strong> — o agente procura os vídeos em alta do nicho (pela API oficial do YouTube quando o Google estiver conectado) e os cards aparecem aqui. A busca também roda todo dia automaticamente.</>}</Empty>
+        : <div className={gridCls}>{gridCards.map(renderTrendCard)}</div>}
       {orphanRequests.length > 0 && (
         <div className="grid items-start gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
           {orphanRequests.map((o) => (
@@ -1209,9 +1648,20 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, active, transcrip
           </div>
         </div>
       )}
+      {saved.length > 0 && (
+        <BaseAccordion id="salvas" title="Salvas / histórico" count={saved.length}
+          hint="Referências que você já mandou para o quadro — fora do grid de novas tendências. Abra quando quiser rever."
+          open={salvasOpen} onToggle={() => setSalvasOpen((p) => !p)}>
+          <div className={gridCls}>{saved.map(renderTrendCard)}</div>
+        </BaseAccordion>
+      )}
+      </div>
     </Section>
   );
 }
+
+/** Tempo que o card recém-salvo conclui no grid antes de migrar ao histórico. */
+const TREND_LINGER_MS = 4500;
 
 const IDEA_STATUSES = ["nova", "aprovada", "roteiro", "gravando", "publicada"] as const;
 const IDEA_STATUS_LABELS: Record<string, string> = {
@@ -1238,6 +1688,657 @@ function ideaScriptStateFor(ideaId: number, requests: State["requests"]): { stat
   return { status: "none", error: "" };
 }
 
+type ThumbPose = State["thumbPoses"][number];
+type Thumbnail = State["thumbnails"][number];
+type ThumbReference = State["thumbReferences"][number];
+type ThumbRequestState = { working: boolean; refazerSlots: number[]; error: string };
+const THUMB_POSE_LIMIT = 6;
+const THUMB_IMAGE_MAX_BYTES = 8_000_000;
+
+/** Estado dos pedidos de thumbnail de uma ideia, a partir da sidebar. */
+function thumbRequestStateFor(ideaId: number, requests: State["requests"]): ThumbRequestState {
+  const mine = requests.filter((r) => (r.type === "thumbnails" || r.type === "thumbnail_refazer")
+    && r.payload.includes(`idea_id: ${ideaId}\n`));
+  const active = mine.filter((r) => r.status === "recebido" || r.status === "trabalhando");
+  const refazerSlots = active.filter((r) => r.type === "thumbnail_refazer")
+    .map((r) => Number(r.payload.match(/thumb_slot: (\d+)\n/)?.[1] ?? 0)).filter((s) => s >= 1 && s <= 3);
+  const latest = mine[0];
+  return {
+    working: active.length > 0,
+    refazerSlots,
+    error: !active.length && latest?.status === "erro" ? (latest.result || latest.progress) : "",
+  };
+}
+
+/** Título da ideia + alternativas do roteiro salvas nas notas (se houver). */
+function suggestedTitlesClient(title: string, notes: string): string[] {
+  const out = [title.trim()];
+  const block = notes.match(/ALTERNATIVAS?\s*:?\s*\n?([\s\S]{0,900})/i)?.[1]
+    ?? notes.match(/t[ií]tulos alternativos\s*:?\s*\n?([\s\S]{0,900})/i)?.[1] ?? "";
+  for (const line of block.split("\n")) {
+    const clean = line.replace(/^\s*(?:\d+[).:-]|[-•*])\s*/, "").replace(/^["“]|["”]$/g, "").trim();
+    if (clean.length < 8 || clean.length > 120) continue;
+    if (/^(BLOCO|PARA PUBLICAR|T[ÍI]TULO SUGERIDO|ROTEIRO COMPLETO|ROTEIRO GERADO|COMO LER|DESCRI[ÇC][ÃA]O|TAGS|CAP[ÍI]TULOS|CTA\b|---|\[)/i.test(clean)) break;
+    if (!out.some((t) => t.toLowerCase() === clean.toLowerCase())) out.push(clean);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
+/**
+ * Prepara a foto para subir: valida tipo/tamanho e, se for grande,
+ * otimiza no aparelho (máx. 1280px, JPEG) antes de enviar — a pose fica
+ * leve no painel e o agente baixa rápido. Sem otimização possível, sobe
+ * o arquivo original dentro do limite.
+ */
+async function prepareThumbImage(file: File): Promise<{ dataBase64: string; mimeType: "image/jpeg" | "image/png" | "image/webp" }> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new Error("Formato não aceito: envie JPG, PNG ou WebP.");
+  }
+  if (file.size > THUMB_IMAGE_MAX_BYTES) {
+    throw new Error("Imagem maior que 8 MB. Envie uma versão menor (JPG/PNG/WebP).");
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    if (scale < 1 || file.size > 700_000) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx2d = canvas.getContext("2d");
+      if (ctx2d) {
+        ctx2d.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
+        if (blob && blob.size < file.size) {
+          const { dataBase64 } = await fileToBase64(blob);
+          return { dataBase64, mimeType: "image/jpeg" };
+        }
+      }
+    }
+    bitmap.close();
+  } catch { /* sem otimização neste aparelho: sobe o original */ }
+  const { dataBase64, mimeType } = await fileToBase64(file);
+  return { dataBase64, mimeType: mimeType as "image/jpeg" | "image/png" | "image/webp" };
+}
+
+function thumbDownloadName(ideaTitle: string, t: Thumbnail): string {
+  const slug = ideaTitle.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "video";
+  const ext = t.contentType === "image/png" ? "png" : t.contentType === "image/webp" ? "webp" : "jpg";
+  return `thumb-${slug}-opcao${t.slot}-v${t.version}.${ext}`;
+}
+
+/** Feedback de uma thumb: rascunho próprio, sobrevive a refresh silencioso. */
+const ThumbFeedback = memo(function ThumbFeedback({ ideaId, slot, working, disabled, mut }: {
+  ideaId: number; slot: number; working: boolean; disabled: boolean; mut: Mut;
+}) {
+  const [feedback, setFeedback] = useDraftState(`thumb-feedback-${ideaId}-${slot}`, "");
+  const [error, setError] = useState("");
+  const refazer = mut((fb: string) => api.refazerThumbnail({ ideaId, slot, feedback: fb }));
+  const busy = working || refazer.isPending;
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-xs font-bold text-zinc-700" htmlFor={`thumb-feedback-${ideaId}-${slot}`}>
+        Feedback da Opção {slot}
+      </label>
+      <textarea id={`thumb-feedback-${ideaId}-${slot}`} data-focus-key={`thumb-feedback-${ideaId}-${slot}`}
+        {...FIELDS.refazerThumbnail.feedback}
+        className={inputCls} rows={2} value={feedback}
+        onChange={(e) => { setFeedback(e.target.value); setError(""); }}
+        placeholder="Ex.: troca o texto para “SEM PAGAR NADA”, mais zoom no rosto…" />
+      {error && <p className="text-xs font-medium text-[var(--accent)]">{error}</p>}
+      <button type="button" className={chipBtnCls} disabled={busy || disabled}
+        aria-label={busy ? `Refazendo a thumbnail Opção ${slot} em segundo plano` : `Refazer a thumbnail Opção ${slot} com meu feedback`}
+        onClick={() => {
+          const fb = feedback.trim();
+          if (!fb) { setError("Escreva o que mudar nesta thumb antes de refazer."); return; }
+          refazer.mutate(fb, { onSuccess: () => setFeedback((p) => (p.trim() === fb ? "" : p)) });
+        }}>
+        {busy
+          ? <><LoaderCircle size={13} className="animate-spin" /> Refazendo…</>
+          : <><RefreshCw size={13} /> Refazer com meu feedback</>}
+      </button>
+      {disabled && !busy && (
+        <span className="block text-xs text-[var(--dim)]">Selecione uma pose para poder refazer.</span>
+      )}
+    </div>
+  );
+});
+
+/** Uma pose da biblioteca: selecionar para a ideia, substituir ou remover. */
+const PoseTile = memo(function PoseTile({ pose, selected, busy, onToggle, onReplace, onRemove }: {
+  pose: ThumbPose; selected: boolean; busy: boolean;
+  onToggle: () => void; onReplace: () => void; onRemove: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className={`overflow-hidden rounded-2xl bg-white/60 ring-2 transition-[box-shadow] duration-200 ${selected ? "ring-[var(--accent)]" : "ring-white/70"}`}>
+      <button type="button" onClick={onToggle} aria-pressed={selected} disabled={busy}
+        aria-label={`${selected ? "Desmarcar" : "Selecionar"} pose ${pose.id} para esta ideia`}
+        className="relative block w-full">
+        <StableImg key={pose.id} src={pose.imageUrl} alt={pose.label || `Pose ${pose.id} da biblioteca`}
+          className="aspect-square w-full object-cover" />
+        <span aria-hidden="true"
+          className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-white shadow transition-opacity duration-200 ${selected ? "bg-[var(--accent)] opacity-100" : "bg-black/35 opacity-70"}`}>
+          <Check size={14} />
+        </span>
+        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-extrabold text-white backdrop-blur-xl">
+          {selected ? "Usando" : "Fora"}
+        </span>
+      </button>
+      <div className="flex flex-col gap-1 p-1.5">
+        <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-white/70 px-2 py-1.5 text-[11px] font-bold text-zinc-800 ring-1 ring-white/70 transition hover:bg-white disabled:opacity-50"
+          disabled={busy} onClick={onReplace} aria-label={`Substituir a pose ${pose.id} por outra foto`}>
+          <RefreshCw size={12} /> Trocar
+        </button>
+        {confirming ? (
+          <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1.5 text-[11px] font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+            disabled={busy} onClick={() => { setConfirming(false); onRemove(); }}
+            aria-label={`Confirmar remoção da pose ${pose.id} da biblioteca`}>
+            Confirmar?
+          </button>
+        ) : (
+          <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-white/70 px-2 py-1.5 text-[11px] font-bold text-zinc-800 ring-1 ring-white/70 transition hover:bg-white disabled:opacity-50"
+            disabled={busy} onClick={() => setConfirming(true)}
+            aria-label={`Remover a pose ${pose.id} da biblioteca`}>
+            <Trash2 size={12} /> Remover
+          </button>
+        )}
+      </div>
+    </div>
+  );
+});
+
+/**
+ * Seção Thumbnails de uma ideia aprovada: biblioteca de poses (global,
+ * até 6) com seleção por ideia, thumb de referência opcional para
+ * remodelar, campo "Instruções para o agente" (texto/estilo, salvo por
+ * ideia e enviado junto ao gerar), botão de criar as 3 opções A/B, as
+ * thumbs lado a lado com download/favorita, feedback por thumb e
+ * histórico de versões.
+ * Tudo isolado neste componente: upload/feedback/geração não piscam os
+ * cards vizinhos nem perdem digitação em refresh em segundo plano.
+ */
+const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedPoseIds, thumbs, reference, thumbState, mut, wide = false }: {
+  idea: Idea; poses: ThumbPose[]; selectedPoseIds: number[]; thumbs: Thumbnail[];
+  reference: ThumbReference | null; thumbState: ThumbRequestState; mut: Mut; wide?: boolean;
+}) {
+  const uploadPose = mut((a: { dataBase64: string; mimeType: "image/jpeg" | "image/png" | "image/webp"; replaceId?: number; ideaId: number }) => api.uploadThumbPose(a));
+  const deletePose = mut((id: number) => api.deleteThumbPose({ id }));
+  const setSelection = mut((a: { ideaId: number; poseId: number; selected: boolean }) => api.setIdeaPoseSelection(a));
+  const uploadReference = mut((a: { ideaId: number; dataBase64: string; mimeType: "image/jpeg" | "image/png" | "image/webp" }) => api.uploadThumbReference(a));
+  const deleteReference = mut((ideaId: number) => api.deleteThumbReference({ ideaId }));
+  const create = mut(() => api.createThumbnails({ ideaId: idea.id }));
+  // Salvamento automático das instruções: sem toast (o estado aparece
+  // junto do campo — "Salvando…/Salvo nesta ideia/Não salvou agora"),
+  // só invalida o estado para a ideia ficar sincronizada.
+  const queryClient = useQueryClient();
+  const saveInstructions = useMutation({
+    mutationFn: (text: string) => api.saveThumbInstructions({ ideaId: idea.id, instructions: text }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["state"] }); },
+    onError: () => { /* erro mostrado inline junto do campo */ },
+  });
+  const favorite = mut((a: { id: number; favorite: boolean }) => api.setFavoriteThumbnail(a));
+  const deleteThumb = mut((id: number) => api.deleteThumbnail({ id }));
+
+  const fileRef = useRef<HTMLInputElement>(null);
+  const targetRef = useRef<{ kind: "pose-new" | "pose-replace" | "reference"; poseId?: number }>({ kind: "pose-new" });
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [historyOpen, setHistoryOpen] = useDraftState(`thumb-historico-${idea.id}`, false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
+  // Instruções para o agente: rascunho local (sobrevive a refresh
+  // silencioso e a fechar/reabrir o modal sem perder digitação/foco) +
+  // salvamento automático na ideia após uma pausa de digitação. O valor
+  // salvo no servidor é a fonte ao gerar; o rascunho só vence enquanto
+  // está sendo editado.
+  const [instructions, setInstructions] = useDraftState(`thumb-instrucoes-${idea.id}`, idea.thumbInstructions);
+  // Id único por instância (card e modal compartilham o rascunho pela
+  // chave acima, mas nunca o id do DOM).
+  const instructionsFieldId = useId();
+  const savedInstructionsRef = useRef(idea.thumbInstructions);
+  const instructionsRef = useRef(instructions);
+  instructionsRef.current = instructions;
+  const [instructionsSave, setInstructionsSave] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [starting, setStarting] = useState(false);
+  const persistInstructions = async (text: string): Promise<boolean> => {
+    if (text === savedInstructionsRef.current) return true;
+    setInstructionsSave("saving");
+    try {
+      await saveInstructions.mutateAsync(text);
+      savedInstructionsRef.current = text;
+      setInstructionsSave("saved");
+      return true;
+    } catch {
+      setInstructionsSave("error");
+      return false;
+    }
+  };
+  const persistInstructionsRef = useRef(persistInstructions);
+  persistInstructionsRef.current = persistInstructions;
+  useEffect(() => {
+    if (instructions === savedInstructionsRef.current) return;
+    const t = setTimeout(() => { void persistInstructionsRef.current(instructions); }, 900);
+    return () => clearTimeout(t);
+  }, [instructions]);
+  // Valor salvo mudou por fora (outra tela/aparelho): adota sem atropelar
+  // uma edição em andamento — se o rascunho difere do último salvo, ele
+  // continua e o salvamento automático grava por cima.
+  useEffect(() => {
+    if (idea.thumbInstructions === savedInstructionsRef.current) return;
+    if (instructionsRef.current === savedInstructionsRef.current) {
+      setInstructions(idea.thumbInstructions);
+    }
+    savedInstructionsRef.current = idea.thumbInstructions;
+  }, [idea.thumbInstructions, setInstructions]);
+
+  const pickFile = (target: { kind: "pose-new" | "pose-replace" | "reference"; poseId?: number }) => {
+    targetRef.current = target;
+    setUploadError("");
+    fileRef.current?.click();
+  };
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setUploadError("");
+    try {
+      const image = await prepareThumbImage(file);
+      const target = targetRef.current;
+      if (target.kind === "reference") {
+        await uploadReference.mutateAsync({ ideaId: idea.id, ...image });
+      } else {
+        await uploadPose.mutateAsync({ ...image, ideaId: idea.id, ...(target.kind === "pose-replace" ? { replaceId: target.poseId } : {}) });
+      }
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Não consegui subir a imagem. Tente de novo.");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const titles = suggestedTitlesClient(idea.title, idea.notes);
+  const latestBySlot = [1, 2, 3].map((slot) => {
+    const versions = thumbs.filter((t) => t.slot === slot).sort((a, b) => b.version - a.version);
+    return { slot, latest: versions[0] ?? null, older: versions.slice(1) };
+  });
+  const hasThumbs = latestBySlot.some((s) => s.latest);
+  const olderCount = latestBySlot.reduce((n, s) => n + s.older.length, 0);
+  const noPoses = poses.length === 0;
+  const noneSelected = !noPoses && selectedPoseIds.length === 0;
+  const working = thumbState.working || create.isPending;
+  const poseBusy = uploading || uploadPose.isPending || deletePose.isPending || setSelection.isPending;
+
+  return (
+    <section aria-label={`Thumbnails de ${idea.title}`}
+      className="space-y-3 rounded-3xl bg-white/50 p-3.5 ring-1 ring-white/70 backdrop-blur-xl">
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="flex items-center gap-1.5 text-base font-black text-zinc-900">
+          <ImagePlus size={17} className="text-[var(--accent)]" /> Thumbnails
+        </h4>
+        {working ? (
+          <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-2.5 py-1 text-xs font-extrabold text-zinc-800 ring-1 ring-white/70">
+            <LoaderCircle size={12} className="animate-spin text-[var(--accent)]" /> Gerando em segundo plano…
+          </span>
+        ) : hasThumbs ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/85 px-2.5 py-1 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70">
+            <Check size={12} /> Prontas para baixar
+          </span>
+        ) : noPoses ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">
+            Suba suas poses para começar
+          </span>
+        ) : null}
+      </div>
+
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">Títulos sugeridos</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {titles.map((t) => (
+            <span key={t} className="rounded-full bg-white/75 px-2.5 py-1 text-xs font-bold text-zinc-800 ring-1 ring-white/70">{t}</span>
+          ))}
+        </div>
+        {titles.length < 2 && (
+          <p className="mt-1.5 text-xs text-[var(--dim)]">Sem alternativas salvas no roteiro — o agente propõe os títulos-base a partir deste.</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-1">
+          <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">
+            Suas poses ({poses.length}/{THUMB_POSE_LIMIT})
+          </p>
+          <p className="text-xs text-[var(--dim)]">Toque numa pose para usar ou tirar desta ideia.</p>
+        </div>
+        <div className={`grid grid-cols-3 gap-2 ${wide ? "sm:grid-cols-6" : ""}`}>
+          {poses.map((pose) => (
+            <PoseTile key={pose.id} pose={pose} busy={poseBusy}
+              selected={selectedPoseIds.includes(pose.id)}
+              onToggle={() => setSelection.mutate({ ideaId: idea.id, poseId: pose.id, selected: !selectedPoseIds.includes(pose.id) })}
+              onReplace={() => pickFile({ kind: "pose-replace", poseId: pose.id })}
+              onRemove={() => deletePose.mutate(pose.id)} />
+          ))}
+          {poses.length < THUMB_POSE_LIMIT && (
+            <button type="button" disabled={uploading} onClick={() => pickFile({ kind: "pose-new" })}
+              aria-label="Subir uma foto de pose para a biblioteca"
+              className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-red-200/90 bg-white/45 px-2 text-center text-xs font-extrabold text-[#c91836] transition hover:bg-white/75 disabled:opacity-50">
+              {uploading ? <LoaderCircle size={20} className="animate-spin" /> : <ImagePlus size={20} />}
+              {uploading ? "Subindo…" : noPoses ? "Subir primeira pose" : "Subir pose"}
+            </button>
+          )}
+        </div>
+        <p className="flex items-start gap-1.5 text-xs leading-snug text-[var(--dim)]">
+          <ShieldCheck size={14} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+          <span>
+            JPG, PNG ou WebP, até 8 MB por foto (otimizada ao guardar). As fotos ficam guardadas só neste painel,
+            na biblioteca de poses reutilizável entre ideias, e só são usadas pelo agente para gerar as thumbs aqui dentro.
+            Remover uma pose apaga da biblioteca para todas as ideias; as thumbs já geradas ficam.
+          </span>
+        </p>
+        {uploadError && <p className="text-xs font-medium text-[var(--accent)]" role="alert">{uploadError}</p>}
+      </div>
+
+      <div className="space-y-2 rounded-2xl bg-white/55 p-3 ring-1 ring-white/70">
+        <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">Thumb de referência (opcional)</p>
+        {reference ? (
+          <div className="flex flex-wrap items-start gap-3">
+            <StableImg key={reference.id} src={reference.imageUrl} alt="Thumb de referência guardada para remodelar"
+              className="aspect-video w-44 max-w-full rounded-xl object-cover ring-1 ring-white/70" />
+            <div className="min-w-44 flex-1 space-y-2">
+              <p className="text-xs leading-snug text-[var(--dim)]">
+                O agente remodela a composição/estilo desta referência com o seu rosto e o seu título —
+                sem cópia idêntica e sem texto ou marca de outro canal.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" className={chipBtnCls} disabled={uploading}
+                  onClick={() => pickFile({ kind: "reference" })} aria-label="Trocar a thumb de referência desta ideia">
+                  <RefreshCw size={13} /> Trocar referência
+                </button>
+                <button type="button" className={chipBtnCls} disabled={deleteReference.isPending}
+                  onClick={() => deleteReference.mutate(idea.id)} aria-label="Remover a thumb de referência desta ideia">
+                  <Trash2 size={13} /> Remover
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={chipBtnCls} disabled={uploading}
+              onClick={() => pickFile({ kind: "reference" })} aria-label="Subir uma thumb de referência para remodelar">
+              <ImagePlus size={13} /> Subir referência
+            </button>
+            <p className="min-w-44 flex-1 text-xs leading-snug text-[var(--dim)]">
+              Viu uma thumb que funciona? Suba aqui (JPG/PNG/WebP, até 8 MB) e o agente remodela a
+              composição/estilo com o seu rosto e título. Sem referência, as thumbs nascem dos títulos.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+        aria-label="Escolher imagem de pose ou referência"
+        onChange={(e) => { void onFile(e.target.files?.[0]); }} />
+
+      <div className="space-y-1.5 rounded-2xl bg-white/55 p-3 ring-1 ring-white/70">
+        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-600"
+          htmlFor={instructionsFieldId}>
+          Instruções para o agente
+        </label>
+        <textarea id={instructionsFieldId} data-focus-key={`thumb-instrucoes-${idea.id}`}
+          {...FIELDS.saveThumbInstructions.instructions}
+          className={inputCls} rows={2} value={instructions}
+          aria-describedby={`${instructionsFieldId}-ajuda`}
+          onChange={(e) => { setInstructions(e.target.value); setInstructionsSave("idle"); }}
+          onBlur={() => { void persistInstructions(instructionsRef.current); }}
+          placeholder="Ex.: texto grande “IA EM 2027”, fundo escuro, seta vermelha, sem logo" />
+        <p id={`${instructionsFieldId}-ajuda`} className="text-xs leading-snug text-[var(--dim)]">
+          Texto das thumbs e estilo, do seu jeito: ao gerar, as instruções vão junto e valem para as
+          3 variantes, junto da referência e das poses. Ficam salvas nesta ideia para a próxima geração —
+          é só editar.{" "}
+          {instructionsSave === "saving" && <span role="status" className="font-bold text-zinc-700">Salvando…</span>}
+          {instructionsSave === "saved" && <span role="status" className="font-bold text-emerald-700">Salvo nesta ideia.</span>}
+          {instructionsSave === "error" && (
+            <span role="alert" className="font-bold text-[var(--accent)]">
+              Não salvou agora — o texto continua aqui; tente de novo em instantes.
+            </span>
+          )}
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <button type="button" className={btnCls} disabled={working || starting || noPoses || noneSelected}
+          aria-label={working ? "Gerando as 3 thumbnails em segundo plano" : `Criar 3 thumbs de teste A/B para ${idea.title}`}
+          onClick={() => {
+            // Garante as instruções salvas antes de gerar: o pedido lê o
+            // texto guardado na ideia. Se não salvar, não gera com texto
+            // velho — o erro aparece junto do campo.
+            void (async () => {
+              setStarting(true);
+              try {
+                if (await persistInstructions(instructionsRef.current)) {
+                  create.mutate(undefined as never);
+                }
+              } finally {
+                setStarting(false);
+              }
+            })();
+          }}>
+          {working
+            ? <><LoaderCircle size={15} className="animate-spin" /> Gerando as 3 thumbs…</>
+            : thumbState.error && !hasThumbs
+              ? <><RefreshCw size={15} /> Tentar criar de novo</>
+              : hasThumbs
+                ? <><Sparkles size={15} /> Gerar novas 3 opções (A/B)</>
+                : <><Sparkles size={15} /> Criar 3 thumbs (teste A/B)</>}
+        </button>
+        {noPoses && (
+          <p className="text-xs leading-snug text-[var(--dim)]">
+            Suba pelo menos uma foto do seu rosto/pose acima para liberar a criação — sem a sua foto,
+            nada de rosto inventado no seu lugar.
+          </p>
+        )}
+        {noneSelected && (
+          <p className="text-xs leading-snug text-[var(--dim)]">
+            Nenhuma pose selecionada para esta ideia: toque numa pose da biblioteca para selecionar.
+          </p>
+        )}
+        {working && (
+          <p className="text-xs leading-snug text-[var(--dim)]" role="status">
+            O agente está criando as thumbs em segundo plano — acompanhe na sidebar de pedidos e continue
+            usando o painel. Elas aparecem aqui lado a lado quando ficarem prontas.
+          </p>
+        )}
+        {!working && thumbState.error && (
+          <p className="text-xs leading-snug text-[var(--dim)]">
+            Não deu para gerar: <span className="font-medium text-zinc-700">{thumbState.error}</span>
+          </p>
+        )}
+        <p className="text-xs leading-snug text-[var(--dim)]">
+          1280×720, composições diferentes (pose, texto e cor de acento). Nada publica no YouTube daqui:
+          você baixa o arquivo e sobe manualmente.
+        </p>
+      </div>
+
+      {hasThumbs && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-3 gap-2">
+            {latestBySlot.map(({ slot, latest }) => (
+              <div key={slot} className="min-w-0 space-y-1.5">
+                {latest ? (
+                  <>
+                    <div className="relative overflow-hidden rounded-xl ring-1 ring-white/70">
+                      <StableImg key={latest.id} src={latest.imageUrl} alt={`Thumbnail Opção ${slot} versão ${latest.version} de ${idea.title}`}
+                        className="aspect-video w-full object-cover" />
+                      {latest.favorite && (
+                        <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-extrabold text-white shadow">
+                          <Star size={11} fill="currentColor" /> Favorita
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs font-extrabold text-zinc-800">Opção {slot} · v{latest.version}</p>
+                    {latest.thumbText && <p className="break-words text-xs font-bold text-[#c91836]">“{latest.thumbText}”</p>}
+                    {latest.titleUsed && <p className="break-words text-xs leading-snug text-[var(--dim)]">{latest.titleUsed}</p>}
+                    {latest.feedback && (
+                      <p className="break-words text-xs leading-snug text-[var(--dim)]">Feedback aplicado: {latest.feedback}</p>
+                    )}
+                    <div className="flex flex-wrap gap-1">
+                      <a className={chipBtnCls} href={latest.imageUrl} download={thumbDownloadName(idea.title, latest)}
+                        aria-label={`Baixar a thumbnail Opção ${slot} versão ${latest.version}`}>
+                        <Download size={13} /> Baixar
+                      </a>
+                      <button type="button" className={chipBtnCls} disabled={favorite.isPending}
+                        aria-pressed={latest.favorite}
+                        aria-label={latest.favorite ? `Desmarcar a Opção ${slot} como favorita` : `Marcar a Opção ${slot} como favorita`}
+                        onClick={() => favorite.mutate({ id: latest.id, favorite: !latest.favorite })}>
+                        <Star size={13} fill={latest.favorite ? "currentColor" : "none"} className={latest.favorite ? "text-[var(--accent)]" : ""} />
+                        {latest.favorite ? "Favorita" : "Favoritar"}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex aspect-video w-full items-center justify-center rounded-xl border-2 border-dashed border-red-200/80 bg-white/40 px-2 text-center text-xs font-bold text-[var(--dim)]">
+                    Opção {slot} ainda não gerada
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className={`grid gap-3 ${wide ? "md:grid-cols-3" : ""}`}>
+            {latestBySlot.filter((s) => s.latest).map(({ slot }) => (
+              <ThumbFeedback key={slot} ideaId={idea.id} slot={slot} mut={mut}
+                working={thumbState.refazerSlots.includes(slot)}
+                disabled={noPoses || noneSelected} />
+            ))}
+          </div>
+          {olderCount > 0 && (
+            <div>
+              <button type="button" className={chipBtnCls} aria-expanded={historyOpen}
+                onClick={() => setHistoryOpen((p) => !p)}
+                aria-label={`${historyOpen ? "Recolher" : "Ver"} versões anteriores das thumbnails de ${idea.title}`}>
+                <History size={13} /> Versões anteriores ({olderCount})
+                <ChevronDown size={13} aria-hidden="true" className={`transition-transform duration-300 motion-reduce:transition-none ${historyOpen ? "rotate-180" : ""}`} />
+              </button>
+              <div aria-hidden={!historyOpen || undefined} inert={!historyOpen}
+                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${historyOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                <div className="min-h-0 overflow-hidden">
+                  <div className="space-y-2 pt-2">
+                    {latestBySlot.flatMap(({ slot, older }) => older.map((t) => (
+                      <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/55 p-2 ring-1 ring-white/70">
+                        <StableImg key={t.id} src={t.imageUrl} alt={`Thumbnail Opção ${slot} versão ${t.version} de ${idea.title}`}
+                          className="aspect-video w-28 rounded-lg object-cover ring-1 ring-white/70" />
+                        <div className="min-w-36 flex-1">
+                          <p className="text-xs font-extrabold text-zinc-800">
+                            Opção {slot} · v{t.version}{t.favorite ? " · favorita" : ""}
+                          </p>
+                          {t.thumbText && <p className="break-words text-xs font-bold text-[#c91836]">“{t.thumbText}”</p>}
+                          {t.titleUsed && <p className="break-words text-xs text-[var(--dim)]">{t.titleUsed}</p>}
+                          {t.feedback && <p className="break-words text-xs text-[var(--dim)]">Feedback: {t.feedback}</p>}
+                          <p className="text-xs text-[var(--dim)]">{fmtDateTime(t.createdAt)}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          <a className={chipBtnCls} href={t.imageUrl} download={thumbDownloadName(idea.title, t)}
+                            aria-label={`Baixar a thumbnail Opção ${slot} versão ${t.version}`}>
+                            <Download size={13} /> Baixar
+                          </a>
+                          <button type="button" className={chipBtnCls} disabled={favorite.isPending} aria-pressed={t.favorite}
+                            aria-label={t.favorite ? `Desmarcar a Opção ${slot} v${t.version} como favorita` : `Marcar a Opção ${slot} v${t.version} como favorita`}
+                            onClick={() => favorite.mutate({ id: t.id, favorite: !t.favorite })}>
+                            <Star size={13} fill={t.favorite ? "currentColor" : "none"} className={t.favorite ? "text-[var(--accent)]" : ""} />
+                            {t.favorite ? "Favorita" : "Favoritar"}
+                          </button>
+                          {confirmDeleteId === t.id ? (
+                            <button type="button" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+                              disabled={deleteThumb.isPending}
+                              aria-label={`Confirmar apagar a thumbnail Opção ${slot} versão ${t.version}`}
+                              onClick={() => { setConfirmDeleteId(null); deleteThumb.mutate(t.id); }}>
+                              Confirmar apagar?
+                            </button>
+                          ) : (
+                            <button type="button" className={chipBtnCls} disabled={deleteThumb.isPending}
+                              aria-label={`Apagar a thumbnail Opção ${slot} versão ${t.version}`}
+                              onClick={() => setConfirmDeleteId(t.id)}>
+                              <Trash2 size={13} /> Apagar
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+});
+
+/**
+ * Modal de trabalho de uma ideia aprovada: ocupa praticamente toda a
+ * janela (tela cheia no celular) com roteiro, títulos e a seção
+ * Thumbnails em layout confortável. Fechar (Esc, botão ou fundo) volta
+ * ao quadro no mesmo lugar: a página atrás não rola nem remonta, e
+ * atualização em segundo plano não derruba o modal nem a digitação.
+ */
+function IdeaWorkModal({ idea, effectiveStatus, onClose, children }: {
+  idea: Idea; effectiveStatus: string; onClose: () => void; children: ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true });
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); onClose(); return; }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [onClose]);
+  // Portal no body: o card tem backdrop-blur, que vira containing block e
+  // prenderia o position:fixed dentro do card em vez da janela inteira.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-zinc-900/40 backdrop-blur-[2px] sm:p-3"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Trabalhar na ideia ${idea.title}`}
+        className="flex min-h-0 w-full max-w-[1400px] flex-col overflow-hidden bg-gradient-to-b from-white/95 to-white/90 shadow-[0_32px_64px_-24px_rgba(90,45,60,0.55)] backdrop-blur-2xl backdrop-saturate-150 sm:rounded-[2rem] sm:ring-1 sm:ring-white/70">
+        <div className="flex items-start gap-3 border-b border-white/60 px-4 py-3 sm:px-6">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill status={effectiveStatus} />
+              <span className="text-xs font-bold text-[var(--dim)]">Roteiro aprovado — thumbnails e feedback aqui dentro</span>
+            </div>
+            <h3 className="mt-1 break-words text-xl font-black leading-tight text-zinc-900 sm:text-2xl">{idea.title}</h3>
+          </div>
+          <button type="button" ref={closeRef} onClick={onClose}
+            aria-label="Fechar o modal e voltar ao quadro"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(216,30,60,0.8)] transition hover:brightness-110">
+            <X size={16} /> Fechar
+          </button>
+        </div>
+        <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 pb-safe sm:px-6">
+          {children}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /**
  * Card de ideia compacto com accordion: por padrão mostra só título,
  * status, origem e um resumo de até 3 linhas — roteiro longo não estica
@@ -1255,11 +2356,13 @@ function ideaScriptStateFor(ideaId: number, requests: State["requests"]): { stat
  * neste card — os vizinhos não piscam nem pulam, e o estado expandido
  * sobrevive a refresh em segundo plano (e até a recarregar a página).
  */
-const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange, scriptStatus, scriptError, lingering, fading, mut }: {
+const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange, scriptStatus, scriptError, lingering, fading, mut, poses, selectedPoseIds, thumbs, reference, thumbState }: {
   idea: Idea; effectiveStatus: string;
   onStatusChange: (id: number, status: string) => void;
   scriptStatus: "none" | "working" | "error"; scriptError: string;
   lingering: boolean; fading: boolean; mut: Mut;
+  poses: ThumbPose[]; selectedPoseIds: number[]; thumbs: Thumbnail[];
+  reference: ThumbReference | null; thumbState: ThumbRequestState;
 }) {
   const [expanded, setExpanded] = useDraftState(`quadro-card-${idea.id}`, false);
   const headerRef = useRef<HTMLButtonElement>(null);
@@ -1275,6 +2378,25 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
     .trim();
   const contentId = `idea-content-${idea.id}`;
   const collapse = () => { setExpanded(false); headerRef.current?.focus(); };
+  // Modal de trabalho (só ideia aprovada): a seção Thumbnails vive num
+  // lugar só por vez — no card expandido ou no modal — para o feedback
+  // digitado nunca divergir entre duas cópias. Fechar devolve o foco ao
+  // botão que abriu e o quadro continua exatamente onde estava.
+  const [modalOpen, setModalOpen] = useState(false);
+  const modalOpenerRef = useRef<HTMLElement | null>(null);
+  const openModal = (e: { currentTarget: HTMLElement }) => {
+    modalOpenerRef.current = e.currentTarget;
+    setModalOpen(true);
+  };
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    requestAnimationFrame(() => modalOpenerRef.current?.focus({ preventScroll: true }));
+  }, []);
+  const isApproved = effectiveStatus === "aprovada";
+  const thumbSection = (wide: boolean) => (
+    <ThumbnailSection idea={idea} poses={poses} selectedPoseIds={selectedPoseIds}
+      thumbs={thumbs} reference={reference} thumbState={thumbState} mut={mut} wide={wide} />
+  );
 
   // Otimismo local cobre o intervalo até o pedido aparecer no estado;
   // sai de cena quando o servidor confirma (trabalhando/erro) ou quando o
@@ -1369,9 +2491,24 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
             className={`transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
         </span>
       </button>
-      {!expanded && showScriptAction && (
+      {!expanded && (showScriptAction || isApproved) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {scriptButton}
+          {isApproved && (
+            <>
+              <button type="button" className={chipBtnCls} onClick={() => setExpanded(true)}
+                aria-label={`Abrir a seção Thumbnails da ideia ${idea.title}`}
+                aria-expanded={expanded} aria-controls={contentId}>
+                <ImagePlus size={13} className="text-[var(--accent)]" />
+                Thumbnails{thumbs.length ? ` (${new Set(thumbs.map((t) => t.slot)).size} opções)` : poses.length ? "" : " · subir poses"}
+                {thumbState.working && <LoaderCircle size={12} className="animate-spin" />}
+              </button>
+              <button type="button" className={chipBtnCls} onClick={openModal}
+                aria-label={`Abrir o modal de trabalho da ideia ${idea.title}`} aria-haspopup="dialog">
+                <Maximize2 size={13} /> Abrir modal
+              </button>
+            </>
+          )}
           {working && (
             <span className="text-xs font-medium text-[var(--dim)]" role="status">
               Escrevendo em segundo plano — acompanhe na sidebar de pedidos.
@@ -1391,6 +2528,12 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
               <CopyButton label="Copiar conteúdo" ariaLabel={`Copiar conteúdo da ideia ${idea.title}`}
                 getText={() => (idea.notes ? `${idea.title}\n\n${idea.notes}` : idea.title)} />
               {scriptButton}
+              {isApproved && (
+                <button type="button" className={chipBtnCls} onClick={openModal}
+                  aria-label={`Abrir o modal de trabalho da ideia ${idea.title}`} aria-haspopup="dialog">
+                  <Maximize2 size={13} /> Abrir modal de trabalho
+                </button>
+              )}
               {idea.sourceUrl && (
                 <a className={chipBtnCls} href={idea.sourceUrl} target="_blank" rel="noreferrer"
                   aria-label={`Abrir vídeo de referência de ${idea.title}`}>
@@ -1429,6 +2572,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
                 Roteiro completo salvo nesta ideia, status aprovada — é só ler e gravar. “Refazer roteiro” gera uma versão nova a partir do conteúdo original.
               </p>
             )}
+            {isApproved && !modalOpen && thumbSection(false)}
             {idea.notes && (
               <div className="whitespace-pre-wrap break-words rounded-2xl bg-white/70 px-3.5 py-3 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
                 {idea.notes}
@@ -1441,11 +2585,43 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
           </div>
         </div>
       </div>
+      {modalOpen && isApproved && (
+        <IdeaWorkModal idea={idea} effectiveStatus={effectiveStatus} onClose={closeModal}>
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <CopyButton label="Copiar conteúdo" ariaLabel={`Copiar conteúdo da ideia ${idea.title} no modal`}
+                  getText={() => (idea.notes ? `${idea.title}\n\n${idea.notes}` : idea.title)} />
+                {scriptButton}
+                {idea.sourceUrl && (
+                  <a className={chipBtnCls} href={idea.sourceUrl} target="_blank" rel="noreferrer"
+                    aria-label={`Abrir vídeo de referência de ${idea.title}`}>
+                    Vídeo de referência <ExternalLink size={13} />
+                  </a>
+                )}
+              </div>
+              <h4 className="text-base font-black text-zinc-900">Roteiro e notas</h4>
+              {idea.notes ? (
+                <div className="whitespace-pre-wrap break-words rounded-3xl bg-white/70 px-4 py-3.5 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+                  {idea.notes}
+                </div>
+              ) : (
+                <p className="text-sm text-[var(--dim)]">Sem notas salvas nesta ideia.</p>
+              )}
+            </div>
+            {thumbSection(true)}
+          </div>
+        </IdeaWorkModal>
+      )}
     </article>
   );
 });
 
-function Quadro({ ideas, requests, mut }: { ideas: State["ideas"]; requests: State["requests"]; mut: Mut }) {
+function Quadro({ ideas, requests, mut, thumbPoses, poseSelections, thumbnails, thumbReferences }: {
+  ideas: State["ideas"]; requests: State["requests"]; mut: Mut;
+  thumbPoses: State["thumbPoses"]; poseSelections: State["poseSelections"];
+  thumbnails: State["thumbnails"]; thumbReferences: State["thumbReferences"];
+}) {
   const [title, setTitle] = useDraftState("quadro-titulo", "");
   const [notes, setNotes] = useDraftState("quadro-notas", "");
   // Status escolhido localmente vence o refresh até o servidor confirmar.
@@ -1528,20 +2704,67 @@ function Quadro({ ideas, requests, mut }: { ideas: State["ideas"]; requests: Sta
     lingering.get(idea.id) ?? effective;
   const openItems = items.filter((it) => columnOf(it) !== "publicada");
   const publishedItems = items.filter((it) => it.effective === "publicada" && !lingering.has(it.idea.id));
+  // Fatias de thumbnails por ideia com identidade estável: progresso de
+  // pedido (requests muda a cada passo do agente) NÃO pode criar arrays/
+  // objetos novos para todas as ideias — era isso que re-renderizava
+  // todos os cards do Quadro (e repintava o glass) a cada execução,
+  // mesmo com a execução sendo de outra aba. A fatia anterior é
+  // reaproveitada quando o conteúdo é o mesmo.
+  type ThumbSlice = { selectedPoseIds: number[]; thumbs: Thumbnail[]; reference: ThumbReference | null; thumbState: ThumbRequestState };
+  const thumbSliceCacheRef = useRef(new Map<number, ThumbSlice>());
+  const thumbSlices = useMemo(() => {
+    const cache = thumbSliceCacheRef.current;
+    const map = new Map<number, ThumbSlice>();
+    for (const idea of ideas) {
+      const selections = poseSelections.filter((s) => s.ideaId === idea.id);
+      const next: ThumbSlice = {
+        selectedPoseIds: selections.length
+          ? selections.map((s) => s.poseId).filter((id) => thumbPoses.some((p) => p.id === id))
+          : thumbPoses.map((p) => p.id),
+        thumbs: thumbnails.filter((t) => t.ideaId === idea.id),
+        reference: thumbReferences.find((r) => r.ideaId === idea.id) ?? null,
+        thumbState: thumbRequestStateFor(idea.id, requests),
+      };
+      const prev = cache.get(idea.id);
+      const same = !!prev
+        && prev.reference === next.reference
+        && prev.selectedPoseIds.length === next.selectedPoseIds.length
+        && prev.selectedPoseIds.every((id, i) => id === next.selectedPoseIds[i])
+        && prev.thumbs.length === next.thumbs.length
+        && prev.thumbs.every((t, i) => t === next.thumbs[i])
+        && prev.thumbState.working === next.thumbState.working
+        && prev.thumbState.error === next.thumbState.error
+        && prev.thumbState.refazerSlots.length === next.thumbState.refazerSlots.length
+        && prev.thumbState.refazerSlots.every((s, i) => s === next.thumbState.refazerSlots[i]);
+      const slice = same && prev ? prev : next;
+      cache.set(idea.id, slice);
+      map.set(idea.id, slice);
+    }
+    return map;
+  }, [ideas, poseSelections, thumbPoses, thumbnails, thumbReferences, requests]);
+  const emptyThumbSlice = useMemo(() => ({
+    selectedPoseIds: [] as number[], thumbs: [] as Thumbnail[],
+    reference: null as ThumbReference | null,
+    thumbState: { working: false, refazerSlots: [] as number[], error: "" },
+  }), []);
+
   const renderCard = ({ idea, effective }: { idea: Idea; effective: string }) => {
     const st = ideaScriptStateFor(idea.id, requests);
+    const slice = thumbSlices.get(idea.id) ?? emptyThumbSlice;
     return (
       <IdeaCard key={idea.id} idea={idea} mut={mut}
         effectiveStatus={effective}
         onStatusChange={onStatusChange}
         scriptStatus={st.status} scriptError={st.error}
-        lingering={lingering.has(idea.id)} fading={fading.has(idea.id)} />
+        lingering={lingering.has(idea.id)} fading={fading.has(idea.id)}
+        poses={thumbPoses} selectedPoseIds={slice.selectedPoseIds}
+        thumbs={slice.thumbs} reference={slice.reference} thumbState={slice.thumbState} />
     );
   };
   const gridCls = "grid items-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-3";
 
   return (
-    <Section title="Quadro de ideias" hint="Em aberto para gravar: nova → aprovada → roteiro → gravando. Ideia nova ganha o botão Gerar roteiro; publicadas vão para o histórico no fim da página.">
+    <Section title="Quadro de ideias" hint="Em aberto para gravar: nova → aprovada → roteiro → gravando. Ideia nova ganha Gerar roteiro; aprovada ganha Thumbnails e modal de trabalho; publicadas vão para o histórico.">
       <div ref={rootRef} className="space-y-3">
         <form className={`${cardCls} space-y-2`} onSubmit={(e) => {
           e.preventDefault();
@@ -1676,8 +2899,68 @@ function Lives({ lives, mut }: { lives: State["lives"]; mut: Mut }) {
 type ChannelMetricsData = {
   fonte?: string; atualizadoEm?: string;
   canal?: { titulo?: string; handle?: string; inscritos?: number; viewsTotais?: number; videos?: number };
-  ultimos28Dias?: { periodo?: string; views?: number; minutosAssistidos?: number; duracaoMediaSegundos?: number; inscritosGanhos?: number; inscritosPerdidos?: number; likes?: number; comentarios?: number; compartilhamentos?: number };
+  ultimos28Dias?: { periodo?: string; views?: number; horasAssistidas?: number; minutosAssistidos?: number; duracaoMediaSegundos?: number; inscritosGanhos?: number; inscritosPerdidos?: number; likes?: number; comentarios?: number; compartilhamentos?: number; ctr?: number | null };
 };
+/** Número pt-BR do texto-resumo ("1.000", "50.000", "4,2", "+100") → number. */
+function parsePtNumber(s: string | undefined): number | undefined {
+  if (!s) return undefined;
+  const m = s.replace(/\s/g, "").match(/[+-]?\d[\d.]*([,]\d+)?/);
+  if (!m) return undefined;
+  const n = Number(m[0].replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : undefined;
+}
+/**
+ * Parse do texto-resumo que o agente salvou antes do formato estruturado
+ * ("Inscritos: 1.000 / Views (28d): 50.000 / CTR: não retornado…").
+ * Só extrai o que está escrito — campo ausente continua ausente (card "—"),
+ * nunca estimado. Sem nenhum número reconhecível, devolve null e o texto
+ * original aparece como antes.
+ */
+function parseChannelMetricsText(raw: string): ChannelMetricsData | null {
+  const grab = (re: RegExp) => parsePtNumber(raw.match(re)?.[1]);
+  const fonteM = raw.match(/^fonte:\s*(.+?)(?:\s*[—–-]\s*atualizado em\s*(\d{4}-\d{2}-\d{2}))?\.?\s*$/im);
+  const canalM = raw.match(/^canal:\s*(.+?)(?:\s*\((@[\w.-]+)\))?\s*$/im);
+  const periodoM = raw.match(/últimos 28 dias\s*\(([^)]+)\)/i);
+  const duracaoM = raw.match(/duração média[^:\n]*:\s*(\d+)\s*s\b/i)
+    ?? raw.match(/duração média[^:\n]*:\s*(?:(\d+)\s*min\s*)?(\d+)\s*s\b/i);
+  const duracaoMediaSegundos = duracaoM
+    ? (duracaoM.length > 2 && duracaoM[2] !== undefined
+      ? Number(duracaoM[1] ?? 0) * 60 + Number(duracaoM[2])
+      : Number(duracaoM[1]))
+    : undefined;
+  const ctr = grab(/ctr:\s*([\d.,]+)\s*%/i);
+  const data: ChannelMetricsData = {
+    fonte: fonteM?.[1]?.trim(),
+    atualizadoEm: fonteM?.[2],
+    canal: {
+      titulo: canalM?.[1]?.trim(),
+      handle: canalM?.[2],
+      inscritos: grab(/^inscritos\s*:\s*([\d.,]+)/im),
+      viewsTotais: grab(/views totais(?: do canal)?\s*:\s*([\d.,]+)/i),
+      videos: grab(/vídeos publicados\s*:\s*([\d.,]+)/i) ?? grab(/^vídeos\s*:\s*([\d.,]+)/im),
+    },
+    ultimos28Dias: {
+      periodo: periodoM?.[1]?.replace(/,.*$/, "").trim(),
+      views: grab(/^views\s*(?:\(28d\))?\s*:\s*([\d.,]+)/im),
+      horasAssistidas: grab(/horas assistidas[^:\n]*:\s*([\d.,]+)\s*h\b/i),
+      minutosAssistidos: grab(/\(([\d.,]+)\s*minutos/i) ?? grab(/minutos assistidos[^:\n]*:\s*([\d.,]+)/i),
+      duracaoMediaSegundos,
+      inscritosGanhos: grab(/inscritos ganhos\s*:\s*([\d.,]+)/i),
+      inscritosPerdidos: grab(/perdidos\s*:\s*([\d.,]+)/i),
+      likes: grab(/likes\s*:\s*([\d.,]+)/i),
+      comentarios: grab(/comentários\s*:\s*([\d.,]+)/i),
+      compartilhamentos: grab(/compartilhamentos\s*:\s*([\d.,]+)/i),
+      ctr: ctr ?? null,
+    },
+  };
+  const c = data.canal ?? {}, u = data.ultimos28Dias ?? {};
+  const recognized = [c.inscritos, c.viewsTotais, c.videos, u.views, u.horasAssistidas, u.minutosAssistidos]
+    .some((n) => typeof n === "number");
+  if (!recognized) return null;
+  if (u.views === undefined && u.horasAssistidas === undefined && u.minutosAssistidos === undefined
+    && u.inscritosGanhos === undefined && u.likes === undefined) delete data.ultimos28Dias;
+  return data;
+}
 const fmtNum = (n: number | undefined) => (typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("pt-BR") : "—");
 const fmtViews = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v).toLocaleString("pt-BR") : v);
 function fmtDuration(totalSeconds: number | undefined) {
@@ -1697,15 +2980,19 @@ function fmtPeriod(periodo: string | undefined) {
 }
 function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-3xl border border-white/60 bg-white/50 px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_14px_28px_-20px_rgba(90,45,60,0.5)] backdrop-blur-xl backdrop-saturate-150">
-      <p className="text-[11px] font-bold uppercase leading-tight tracking-wide text-[var(--dim)]">{label}</p>
-      <p className="mt-0.5 whitespace-nowrap text-xl font-black tracking-tight text-zinc-900 sm:text-2xl">{value}</p>
+    <div className="rounded-3xl border border-white/60 bg-white/50 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_14px_28px_-20px_rgba(90,45,60,0.5)] backdrop-blur-xl backdrop-saturate-150 sm:px-4">
+      <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-[var(--dim)] sm:text-[11px]">{label}</p>
+      <p className="mt-0.5 whitespace-nowrap text-lg font-black tracking-tight text-zinc-900 sm:text-2xl">{value}</p>
       {sub && <p className="text-xs font-medium text-[var(--dim)]">{sub}</p>}
     </div>
   );
 }
 
-/** Métricas do canal: gravadas como JSON pelo agente, renderizadas de verdade. Nunca mostra JSON cru. */
+/**
+ * Métricas do canal em cards glass — nunca parede de texto nem JSON cru.
+ * Prioridade: dados estruturados salvos pelo agente (JSON); senão, parse do
+ * texto-resumo antigo. Texto sem número reconhecível aparece como veio.
+ */
 function ChannelMetrics({ raw, updatedAt, connected, handle }: { raw: string; updatedAt: string | null; connected: boolean; handle: string }) {
   let parsed: ChannelMetricsData | null = null;
   try {
@@ -1713,7 +3000,9 @@ function ChannelMetrics({ raw, updatedAt, connected, handle }: { raw: string; up
     if (v && typeof v === "object") parsed = v as ChannelMetricsData;
   } catch { parsed = null; }
   if (!parsed || (!parsed.canal && !parsed.ultimos28Dias)) {
-    // Texto simples do agente é legível; JSON quebrado vira aviso amigável.
+    parsed = raw && !raw.trim().startsWith("{") ? parseChannelMetricsText(raw) : null;
+  }
+  if (!parsed || (!parsed.canal && !parsed.ultimos28Dias)) {
     if (raw && !raw.trim().startsWith("{")) {
       return <div className={cardCls}><p className="whitespace-pre-wrap text-base leading-relaxed">{raw}</p></div>;
     }
@@ -1740,21 +3029,26 @@ function ChannelMetrics({ raw, updatedAt, connected, handle }: { raw: string; up
       <div className="grid grid-cols-3 gap-2.5">
         <MetricCard label="Inscritos" value={fmtNum(canal.inscritos)} />
         <MetricCard label="Views totais" value={fmtNum(canal.viewsTotais)} />
-        <MetricCard label="Vídeos" value={fmtNum(canal.videos)} />
+        <MetricCard label="Vídeos publicados" value={fmtNum(canal.videos)} />
       </div>
       {parsed.ultimos28Dias && (
         <div className="space-y-2.5">
           <h4 className="font-black tracking-tight text-[var(--accent)]">Últimos 28 dias{fmtPeriod(u.periodo)}</h4>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <MetricCard label="Views" value={fmtNum(u.views)} />
-            <MetricCard label="Minutos assistidos" value={fmtNum(u.minutosAssistidos)} />
+            <MetricCard label="Horas assistidas"
+              value={fmtNum(u.horasAssistidas ?? (typeof u.minutosAssistidos === "number" ? Math.round(u.minutosAssistidos / 60) : undefined))}
+              sub={typeof u.minutosAssistidos === "number" ? `${fmtNum(u.minutosAssistidos)} minutos` : undefined} />
             <MetricCard label="Duração média" value={fmtDuration(u.duracaoMediaSegundos)} />
-            <MetricCard label="Inscritos no período"
+            <MetricCard label="Saldo de inscritos"
               value={saldo !== undefined ? `${saldo >= 0 ? "+" : "−"}${fmtNum(Math.abs(saldo))}` : "—"}
-              sub={ganhos !== undefined || perdidos !== undefined ? `+${fmtNum(ganhos)} novos · −${fmtNum(perdidos)} saíram` : undefined} />
+              sub={ganhos !== undefined || perdidos !== undefined ? `+${fmtNum(ganhos)} ganhos · −${fmtNum(perdidos)} perdidos` : undefined} />
             <MetricCard label="Likes" value={fmtNum(u.likes)} />
             <MetricCard label="Comentários" value={fmtNum(u.comentarios)} />
             <MetricCard label="Compartilhamentos" value={fmtNum(u.compartilhamentos)} />
+            <MetricCard label="CTR"
+              value={typeof u.ctr === "number" && Number.isFinite(u.ctr) ? `${u.ctr.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%` : "—"}
+              sub={typeof u.ctr === "number" ? undefined : "não retornado pela Analytics"} />
           </div>
         </div>
       )}
@@ -1763,10 +3057,42 @@ function ChannelMetrics({ raw, updatedAt, connected, handle }: { raw: string; up
   );
 }
 
-function Painel({ channel, settings, mut, goConexoes, active }: { channel: State["channel"]; settings: State["settings"]; mut: Mut; goConexoes: () => void; active: boolean }) {
-  const refresh = mut(() => api.createRequest({ type: "painel_canal", payload: `Atualize métricas e vídeos recentes do canal ${settings.channelHandle} pelas APIs oficiais.` }));
-  let videos: { title: string; views?: string; publishedAt?: string; url?: string; thumbnailUrl?: string | null }[] = [];
-  try { videos = JSON.parse(channel.videos) as typeof videos; } catch { videos = []; }
+type ChannelVideo = {
+  title: string; views?: string; publishedAt?: string; url?: string; thumbnailUrl?: string | null;
+  // Estatísticas do próprio vídeo (APIs oficiais); ausente = não retornado.
+  likes?: number; comentarios?: number; compartilhamentos?: number;
+  duracaoMediaSegundos?: number; retencaoMediaPercentual?: number;
+  inscritosGanhos?: number; horasAssistidas?: number;
+};
+const hasVideoStats = (v: ChannelVideo) =>
+  [v.likes, v.comentarios, v.compartilhamentos, v.duracaoMediaSegundos, v.retencaoMediaPercentual, v.inscritosGanhos, v.horasAssistidas]
+    .some((n) => typeof n === "number" && Number.isFinite(n));
+
+/** Resuminho de estatísticas do vídeo: só o que a API retornou, pt-BR. */
+function VideoStats({ v }: { v: ChannelVideo }) {
+  const stat = (icon: ReactNode, label: string, value: string) => (
+    <span key={label} aria-label={`${label}: ${value}`} title={label}
+      className="inline-flex items-center gap-1 rounded-full bg-white/60 px-2.5 py-1 text-xs font-bold text-zinc-800 ring-1 ring-white/70">
+      {icon} {value}
+    </span>
+  );
+  const items: ReactNode[] = [];
+  if (v.views) items.push(stat(<Eye size={13} aria-hidden />, "Views", fmtViews(v.views)));
+  if (typeof v.likes === "number") items.push(stat(<ThumbsUp size={13} aria-hidden />, "Likes", fmtNum(v.likes)));
+  if (typeof v.comentarios === "number") items.push(stat(<MessageCircle size={13} aria-hidden />, "Comentários", fmtNum(v.comentarios)));
+  if (typeof v.compartilhamentos === "number") items.push(stat(<Share2 size={13} aria-hidden />, "Compartilhamentos", fmtNum(v.compartilhamentos)));
+  if (typeof v.duracaoMediaSegundos === "number") items.push(stat(<Clock size={13} aria-hidden />, "Duração média de visualização", fmtDuration(v.duracaoMediaSegundos)));
+  if (typeof v.retencaoMediaPercentual === "number") items.push(stat(<Percent size={13} aria-hidden />, "Retenção média", `${v.retencaoMediaPercentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`));
+  if (typeof v.inscritosGanhos === "number") items.push(stat(<UserPlus size={13} aria-hidden />, "Inscritos ganhos com este vídeo", `${v.inscritosGanhos >= 0 ? "+" : "−"}${fmtNum(Math.abs(v.inscritosGanhos))}`));
+  if (typeof v.horasAssistidas === "number") items.push(stat(<Clock size={13} aria-hidden />, "Horas assistidas", `${fmtNum(Math.round(v.horasAssistidas))}h`));
+  if (!items.length) return null;
+  return <p className="flex flex-wrap gap-1.5">{items}</p>;
+}
+
+function Painel({ channel, settings, mut, goConexoes }: { channel: State["channel"]; settings: State["settings"]; mut: Mut; goConexoes: () => void }) {
+  const refresh = mut(() => api.createRequest({ type: "painel_canal", payload: `Atualize métricas estruturadas do canal ${settings.channelHandle} e os vídeos recentes com as estatísticas de cada vídeo, pelas APIs oficiais.` }));
+  let videos: ChannelVideo[] = [];
+  try { videos = JSON.parse(channel.videos) as ChannelVideo[]; } catch { videos = []; }
   const connected = settings.connectionStatus === "conectado";
   return (
     <Section title={`Painel do canal ${settings.channelHandle}`} hint="Métricas vindas da YouTube Analytics API e vídeos recentes da Data API v3, coletados pelo agente."
@@ -1782,17 +3108,18 @@ function Painel({ channel, settings, mut, goConexoes, active }: { channel: State
             {videos.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-lg font-black tracking-tight text-[var(--accent)]">Vídeos recentes</h3>
-                <p className="text-sm font-medium">Toque na thumbnail para assistir aqui no painel.</p>
+                <p className="text-sm font-medium">Toque na thumbnail para assistir no YouTube.</p>
+                {!videos.some(hasVideoStats) && (
+                  <p className="text-xs text-[var(--dim)]">Estatísticas por vídeo (likes, comentários, duração média, retenção…) entram na próxima atualização com a IA.</p>
+                )}
                 <div className="grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4">
                   {videos.map((v, i) => (
                     <article key={v.url || i} className={`${cardCls} flex flex-col gap-3 overflow-hidden p-0`}>
-                      <VideoPlayer title={v.title} url={v.url ?? ""} thumbnailUrl={v.thumbnailUrl} suspended={!active} />
+                      <VideoThumb title={v.title} url={v.url ?? ""} thumbnailUrl={v.thumbnailUrl} />
                       <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4">
                         <h4 className="font-bold leading-snug">{v.title}</h4>
-                        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--dim)]">
-                          {v.views && <span className="inline-flex items-center gap-1"><Eye size={14} /> {fmtViews(v.views)}</span>}
-                          {v.publishedAt && <span>{fmtDate(v.publishedAt)}</span>}
-                        </p>
+                        {v.publishedAt && <p className="text-sm text-[var(--dim)]">{fmtDate(v.publishedAt)}</p>}
+                        <VideoStats v={v} />
                         {v.url && <a className={`${ghostCls} mt-auto self-start`} href={v.url} target="_blank" rel="noreferrer">Ver no YouTube <ExternalLink size={14} /></a>}
                       </div>
                     </article>
@@ -2023,12 +3350,60 @@ const SavedSeoCard = memo(function SavedSeoCard({ s, onLoad, formDiffersFrom, se
   );
 });
 
+/**
+ * Variante de SEO gerada pela IA em accordion: fechada por padrão, o
+ * cabeçalho mostra só título, data de geração e o toggle — a lista não
+ * ocupa meia tela por variante. Clicar escorre e mostra o conteúdo
+ * completo exatamente como gerado (títulos, descrição, capítulos, tags),
+ * com copiar e recolher dentro do accordion para o estado fechado ficar
+ * limpo. Cada variante lembra se ficou aberta (sessionStorage) e abrir
+ * uma não fecha as outras; refresh em segundo plano nunca abre nem fecha
+ * sozinho. Card memoizado e isolado: expandir/recolher mexe só nele,
+ * sem piscar os vizinhos nem perder scroll/digitação. Conteúdo recolhido
+ * fica `inert` (fora do foco/leitor de tela).
+ */
 const SeoResultCard = memo(function SeoResultCard({ r }: { r: State["seoResults"][number] }) {
+  const [expanded, setExpanded] = useDraftState(`seo-variante-${r.id}`, false);
+  const headerRef = useRef<HTMLButtonElement>(null);
+  const contentId = `seo-variante-conteudo-${r.id}`;
+  const collapse = () => { setExpanded(false); headerRef.current?.focus(); };
   return (
-    <article className={`${cardCls} space-y-2`}>
-      <h3 className="font-bold">{r.inputTitle}</h3>
-      <p className="text-xs text-[var(--dim)]">Gerado em {fmtDateTime(r.createdAt)}</p>
-      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{r.result}</pre>
+    <article data-seo-result-id={r.id} className={cardCls}>
+      <button type="button" ref={headerRef} aria-expanded={expanded} aria-controls={contentId}
+        aria-label={`${expanded ? "Recolher" : "Ver"} variante de SEO ${r.inputTitle}`}
+        onClick={() => setExpanded((p) => !p)}
+        className="block w-full rounded-2xl text-left">
+        <span className="flex items-start gap-2">
+          <span className="line-clamp-2 min-w-0 flex-1 break-words font-bold leading-snug">{r.inputTitle}</span>
+          <ChevronDown size={18} aria-hidden="true"
+            className={`mt-0.5 shrink-0 text-[var(--accent)] transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
+        </span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-xs font-medium text-[var(--dim)]">Gerado em {fmtDateTime(r.createdAt)}</span>
+          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#c91836]">
+            {expanded ? "Recolher conteúdo" : "Ver conteúdo completo"}
+            <ChevronDown size={13} aria-hidden="true"
+              className={`transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
+          </span>
+        </span>
+      </button>
+      <div id={contentId} role="region" aria-label={`Conteúdo completo da variante ${r.inputTitle}`}
+        aria-hidden={!expanded || undefined} inert={!expanded}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-3 pt-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <CopyButton label="Copiar variante" ariaLabel={`Copiar conteúdo completo da variante ${r.inputTitle}`}
+                getText={() => r.result} />
+            </div>
+            <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed">{r.result}</pre>
+            <button type="button" className={chipBtnCls} onClick={collapse}
+              aria-label={`Recolher a variante ${r.inputTitle} ao fim do conteúdo`}>
+              <ChevronDown size={13} aria-hidden="true" className="rotate-180" /> Recolher
+            </button>
+          </div>
+        </div>
+      </div>
     </article>
   );
 });
@@ -2145,7 +3520,13 @@ function Seo({ seoResults, seoSaved, setNotice, invalidate }: { seoResults: Stat
               </div>
             )}
       </div>
-      {seoResults.length > 0 && <h3 className="text-xl font-black tracking-tight text-[var(--accent)]">Variantes geradas pela IA</h3>}
+      {seoResults.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-xl font-black tracking-tight text-[var(--accent)]">Variantes geradas pela IA</h3>
+          <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{seoResults.length}</span>
+          <span className="text-sm font-medium text-zinc-700">Toque numa variante para ver o conteúdo completo.</span>
+        </div>
+      )}
       {seoResults.map((r) => <SeoResultCard key={r.id} r={r} />)}
     </Section>
   );
@@ -2604,7 +3985,7 @@ function Conexoes({ settings, mut }: { settings: State["settings"]; mut: Mut }) 
   const steps = [
     "Abra o Google Cloud Console (console.cloud.google.com) com a conta dona do canal e crie um projeto novo, ex.: “Painel do Criador”.",
     "Em “APIs e serviços → Biblioteca”, ative a YouTube Data API v3 e a YouTube Analytics API.",
-    "Em “Google Auth Platform”, configure o branding (nome do app, e-mail de suporte, página inicial e política de privacidade — modelo no repositório, em branding/) e os escopos: youtube.force-ssl, youtube.readonly e yt-analytics.readonly. Publique o app em produção ou adicione sua conta como testadora em Audience → Test users (sem isso dá 403 access_denied).",
+    "Em “Google Auth Platform”, configure o branding (nome do app, e-mail de suporte, página inicial e política de privacidade — modelo no repositório público, em branding/) e os escopos: youtube.force-ssl, youtube.readonly e yt-analytics.readonly. Publique o app em produção ou adicione sua conta como testadora em Audience → Test users (sem isso dá 403 access_denied).",
     "Em “Credenciais”, crie um ID do cliente OAuth do tipo “Aplicativo da Web” e cadastre o URI de redirecionamento autorizado da conexão do Muse: https://agent.meta.ai/api/hatch/oauth/callback",
     "Informe o client ID e o client secret somente na tela segura de conexão do Muse, quando o agente abrir o registro da conexão custom.youtube — nunca no chat, nunca aqui no painel e nunca no repositório. A credencial fica no cofre seguro do Muse, fora deste banco.",
     "Autorize com a conta dona do canal, volte aqui, marque o status como “credenciais entregues” e toque em “Atualizar com a IA” na aba Painel para validar a conexão.",

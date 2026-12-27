@@ -1,5 +1,35 @@
 # Changelog
 
+## v1.2 — 2026-12-27
+
+Sincronização com o painel vivo (fonte real atualizada, estrutura seca):
+
+- **Thumbnails em ideias aprovadas**: biblioteca de até 6 fotos de pose
+  (seleção por ideia), thumb de referência para remodelagem de
+  composição/estilo, 3 variantes A/B 1280×720 geradas pelo agente do
+  Muse, download/favorita, feedback e refazer mantendo versões, campo
+  “Instruções para o agente” salvo por ideia (migrações 0006 e 0008).
+  Sem pose selecionada não gera rosto inventado; nada publica — o
+  arquivo é baixado e subido manualmente pelo usuário.
+- **Modal de trabalho** da ideia aprovada em janela cheia (tela cheia no
+  celular), fechando de volta ao mesmo ponto do quadro.
+- **Shorts fora das sugestões**: coleta só de vídeo longo, descarte no
+  servidor antes de gravar (URL `/shorts/` ou duração até 180s),
+  duração guardada e exibida no card (migração 0007).
+- **Overlay na busca manual de tendências** com etapas/tempo,
+  minimizável sem bloquear a tela; correções estruturais anti-piscar
+  (fatias memoizadas, identidade estável de dados/imagens).
+- **Históricos em accordions**: publicadas no Quadro, SEOs salvas e
+  variantes de SEO, respondidos/ignorados no Engajamento.
+- **Player embutido removido**: card mostra só a thumbnail e abre o
+  vídeo no YouTube.
+- **Métricas do canal em cards** a partir de dados estruturados, com
+  estatísticas por vídeo; campo não retornado pela API fica ausente/
+  marcado, nunca estimado.
+- Handler privilegiado de leitura mínima (`server/src/privileged.ts`):
+  lê só os bytes de pose/referência de thumbnail do armazenamento do
+  próprio painel para o agente gerar a thumb; nenhuma escrita.
+
 ## v1.1 — 2026-12-21
 
 Correções de segurança, sem mudança de visual nem de funções:

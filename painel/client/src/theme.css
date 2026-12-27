@@ -88,3 +88,31 @@
   .toast-enter { animation: none; }
   .toast-leaving { transition: none; }
 }
+
+/* Card de tendência novo entra com fade curto em vez de "piscar" no grid
+   quando um lote chega em segundo plano (troca de lote, migração para o
+   histórico). Só opacity/transform: o compositor resolve sem repintar
+   o glass dos vizinhos. */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card-enter { animation: card-in 240ms ease-out; }
+
+/* Overlay da busca manual de tendências: entra/sai com fade e a barra
+   indeterminada desliza por transform (sem animar largura/layout). */
+@keyframes overlay-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.overlay-enter { animation: overlay-in 280ms ease-out; }
+.overlay-leaving { opacity: 0; transform: translateY(6px) scale(0.99); transition: opacity 260ms ease-in, transform 260ms ease-in; }
+@keyframes overlay-bar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+.overlay-bar-slide { animation: overlay-bar 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .card-enter, .overlay-enter, .overlay-bar-slide { animation: none; }
+  .overlay-leaving { transition: none; }
+}

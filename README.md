@@ -9,7 +9,7 @@ do Google e usa: tendências, ideias, roteiros, SEO, métricas e engajamento
 > Este repositório traz só a **estrutura seca**: código-fonte do painel,
 > scripts e documentação. Nenhum dado de canal, ideia, roteiro ou
 > comentário de ninguém vem junto. O painel nasce vazio e você alimenta
-> com o seu canal.
+> com o seu canal. Versão atual: **v1.2** (veja `CHANGELOG.md`).
 
 ## Como é o painel
 
@@ -37,23 +37,42 @@ Prints da interface real, com dados fictícios de demonstração:
 ## Áreas do painel
 
 - **Ideias / Tendências** — vídeos em alta do seu nicho com score de
-  oportunidade e ideia adaptada; botão **“Transcrever e recriar roteiro”**
+  oportunidade e ideia adaptada. **Só vídeos longos**: Shorts ficam fora
+  das sugestões (a coleta filtra por duração/formato, o servidor descarta
+  de novo antes de gravar e a duração aparece no card). A busca manual de
+  tendências mostra um overlay com etapas e tempo decorrido, minimizável
+  sem travar digitação/scroll. A thumbnail do card abre o vídeo no
+  YouTube (sem player embutido). Botão **“Transcrever e recriar roteiro”**
   em cada card (e campo para colar qualquer URL): transcreve o vídeo de
   referência, analisa gancho/estrutura/CTA e gera um roteiro **completo,
   palavra por palavra, pronto para teleprompter**, recriado com suas
   palavras e exemplos — nunca cópia do original.
 - **Quadro** — ideias por status em cards compactos com accordion.
   Ideia **nova** tem botão **“Gerar roteiro”** (a partir das suas notas,
-  vira **aprovada** pronta para gravar). **Publicadas** saem do grid e
-  ficam no accordion “Publicadas / histórico” na base.
+  vira **aprovada** pronta para gravar). Ideia **aprovada** abre num
+  **modal de trabalho em janela cheia** (tela cheia no celular) com a
+  seção **Thumbnails**: biblioteca de até **6 fotos de pose** suas
+  (reutilizáveis, seleção por ideia), thumb de referência opcional para
+  **remodelar** composição/estilo (sem copiar texto, marca ou rosto de
+  outro canal), campo **“Instruções para o agente”** salvo por ideia e
+  geração de **3 thumbnails A/B 1280×720** pelo agente do Muse, lado a
+  lado com download, favorita e feedback/refazer mantendo as versões
+  anteriores. Sem pose selecionada, não gera — **nunca inventa o seu
+  rosto**. Nada é publicado: você baixa a thumb e sobe manualmente.
+  **Publicadas** saem do grid e ficam no accordion “Publicadas /
+  histórico” na base.
 - **Lives** — planejador com roteiro e checklist.
 - **Painel do canal** — métricas e vídeos recentes pelas APIs oficiais,
-  em cards (nunca JSON cru).
+  em cards a partir de dados estruturados (nunca JSON cru), com
+  estatísticas por vídeo nos cards; campo que a API não retornou fica
+  marcado como não retornado, nunca estimado.
 - **Upload** — fila com trava de confirmação explícita.
-- **SEO** — analisador com checklist, variantes por IA e **biblioteca de
-  SEOs salvas** (copiar título/descrição/tags na hora de publicar).
+- **SEO** — analisador com checklist, variantes por IA em accordions
+  fechados e **biblioteca de SEOs salvas** (copiar título/descrição/tags
+  na hora de publicar).
 - **Engajamento** — comentários com rascunhos aguardando aprovação;
-  **não respondidos sempre no topo**, respondidos no accordion da base.
+  **não respondidos sempre no topo**, respondidos e ignorados/apagados
+  nos accordions da base.
 - **Conexões** — passo a passo da conexão com o Google.
 - **Sidebar de pedidos** — histórico do agente à direita, com rolagem
   própria, recolhível (gaveta no celular).
@@ -143,6 +162,12 @@ indisponível. Detalhes e tamanhos em `SEGURANCA-E-TRANSPARENCIA.md`.
   auditoria do YouTube.
 - O painel depende do Muse e da sua conexão Google; sem conectar,
   tendências/métricas/comentários não carregam de verdade.
+- **Thumbnails são geradas pelo agente/modelo de imagem do Muse** a
+  partir das suas poses — o resultado depende do modelo e pode pedir
+  refazer pelo feedback. Suas fotos de pose ficam guardadas no banco/
+  armazenamento do **seu** painel, no seu ambiente Muse, e são lidas
+  pelo agente só para gerar as thumbs que você pedir; nenhuma foto vem
+  neste repositório.
 
 ## Licença
 

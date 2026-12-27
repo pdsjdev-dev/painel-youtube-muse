@@ -33,8 +33,29 @@
     {
       "idx": 4,
       "version": "6",
-      "when": 1797862546717,
+      "when": 1797863335887,
       "tag": "0005_engagement_youtube_comment_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797866202890,
+      "tag": "0006_thumbnails_poses_e_versoes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797881809586,
+      "tag": "0007_trend_duration_seconds",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798393497609,
+      "tag": "0008_instrucoes_thumbs_por_ideia",
       "breakpoints": true
     }
   ]

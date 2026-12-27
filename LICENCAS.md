@@ -15,6 +15,9 @@ mantendo o aviso de copyright.
 | ffmpeg | LGPL/GPL conforme a build | Pré-requisito do ambiente, não redistribuído aqui |
 
 Nenhum modelo AGPL ou de uso não-comercial faz parte deste pacote.
+As thumbnails são geradas pelo agente/modelo de imagem do próprio
+Muse no ambiente de quem instala — nenhum modelo de imagem vem
+embutido ou é redistribuído neste repositório.
 
 ## Dependências do painel
 

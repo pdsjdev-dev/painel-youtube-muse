@@ -31,6 +31,21 @@ nunca neste repositório, nunca no chat.
   oficial, na tela segura do Muse.
 - **Áudio temporário é apagado** ao fim de cada transcrição; fica só o
   texto em `transcricoes/`, no seu workspace.
+- **Fotos de pose e thumbnails**: as poses que você sobe (máx. 6,
+  JPG/PNG/WebP até 8 MB, validadas pelo conteúdo do arquivo, não só
+  pela extensão/tipo declarado) ficam guardadas no armazenamento do
+  **seu** painel, no seu ambiente Muse — não neste repositório e não
+  num serviço externo do pacote. Na geração, o agente do Muse lê as
+  poses selecionadas (e a thumb de referência, se houver) como imagens
+  de referência e grava as thumbs geradas de volta no painel. Ou seja:
+  a foto não é só “local no aparelho” — ela fica no projeto do painel e
+  é lida pelo agente para a geração que você pediu. Apagar a pose na
+  biblioteca remove o arquivo dela (thumbs já geradas permanecem).
+- **Handler privilegiado mínimo** (`painel/server/src/privileged.ts`):
+  a única leitura fora do banco é a dos bytes de pose/referência de
+  thumbnail (chaves `thumb-pose-*`/`thumb-ref-*`) do armazenamento do
+  próprio painel, para entregar a imagem ao agente; ele não escreve
+  nada e recusa qualquer outra chave.
 - Nenhum watcher/rotina escondida: a única rotina é a atualização diária
   de tendências do painel, visível e desligável no Muse.
 
@@ -90,6 +105,10 @@ proteção jurídica.
 - A resposta aprovada vai ao comentário identificado pelo **ID do
   comentário no YouTube** guardado na tarefa; sem esse ID (comentário
   manual), o agente para e pede confirmação em vez de adivinhar.
+- **Thumbnail não publica nada**: gerar thumb só cria arquivo no
+  painel para você baixar e subir manualmente. A thumb de referência é
+  dado visual de terceiro: serve para remodelar composição/estilo, sem
+  copiar texto, marca, logo ou rosto de outro canal.
 
 ## Auditoria feita antes de publicar
 
