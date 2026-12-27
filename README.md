@@ -9,7 +9,7 @@ do Google e usa: tendências, ideias, roteiros, SEO, métricas e engajamento
 > Este repositório traz só a **estrutura seca**: código-fonte do painel,
 > scripts e documentação. Nenhum dado de canal, ideia, roteiro ou
 > comentário de ninguém vem junto. O painel nasce vazio e você alimenta
-> com o seu canal. Versão atual: **v1.2** (veja `CHANGELOG.md`).
+> com o seu canal. Versão atual: **v2.0** (veja `CHANGELOG.md`).
 
 ## Como é o painel
 
@@ -60,7 +60,9 @@ Prints da interface real, com dados fictícios de demonstração:
   anteriores. Sem pose selecionada, não gera — **nunca inventa o seu
   rosto**. Nada é publicado: você baixa a thumb e sobe manualmente.
   **Publicadas** saem do grid e ficam no accordion “Publicadas /
-  histórico” na base.
+  histórico” na base. Um vídeo de referência é **um cartão só**:
+  salvar a ideia e transcrever/recriar o roteiro do mesmo vídeo (em
+  qualquer ordem) une tudo no mesmo cartão aprovado, sem duplicar.
 - **Lives** — planejador com roteiro e checklist.
 - **Painel do canal** — métricas e vídeos recentes pelas APIs oficiais,
   em cards a partir de dados estruturados (nunca JSON cru), com
@@ -74,8 +76,10 @@ Prints da interface real, com dados fictícios de demonstração:
   **não respondidos sempre no topo**, respondidos e ignorados/apagados
   nos accordions da base.
 - **Conexões** — passo a passo da conexão com o Google.
-- **Sidebar de pedidos** — histórico do agente à direita, com rolagem
-  própria, recolhível (gaveta no celular).
+- **Navegação em sidebar** — áreas do painel na sidebar esquerda com
+  contadores discretos; histórico de pedidos ao agente recolhível à
+  direita (gaveta no celular). Visual claro e compacto: cards brancos,
+  títulos grafite e vermelho só como acento.
 
 Regras que o painel impõe: **nada publica, envia ou responde sem sua
 confirmação para aquele item** — e a trava é no servidor: confirmar

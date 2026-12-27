@@ -95,28 +95,27 @@ function persistScrollMap(map: Record<string, number>) {
 }
 
 const TABS = [
-  { id: "ideias", label: "Ideias", icon: Flame },
-  { id: "quadro", label: "Quadro", icon: LayoutGrid },
-  { id: "lives", label: "Lives", icon: Radio },
-  { id: "painel", label: "Painel", icon: BarChart3 },
-  { id: "upload", label: "Upload", icon: Upload },
-  { id: "seo", label: "SEO", icon: SearchCheck },
-  { id: "engajamento", label: "Engajar", icon: MessagesSquare },
-  { id: "conexoes", label: "Conexão", icon: PlugZap },
+  { id: "ideias", label: "Ideias", shortLabel: "Ideias", icon: Flame },
+  { id: "quadro", label: "Quadro", shortLabel: "Quadro", icon: LayoutGrid },
+  { id: "lives", label: "Lives", shortLabel: "Lives", icon: Radio },
+  { id: "painel", label: "Painel", shortLabel: "Painel", icon: BarChart3 },
+  { id: "upload", label: "Upload", shortLabel: "Upload", icon: Upload },
+  { id: "seo", label: "SEO", shortLabel: "SEO", icon: SearchCheck },
+  { id: "engajamento", label: "Engajamento", shortLabel: "Engajar", icon: MessagesSquare },
+  { id: "conexoes", label: "Conexões", shortLabel: "Conexão", icon: PlugZap },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-// Glass: cards mantêm blur-xl (identidade visual); elementos pequenos e
-// repetidos (inputs, botões ghost, chips) usam blur-md — sobre o fundo
-// uniforme a diferença é imperceptível, mas dezenas de superfícies com
-// blur-xl repintando juntas (spinner, scroll, progresso do agente) eram
-// parte da piscação a cada execução, sobretudo em webview de celular.
-const inputCls = "w-full rounded-2xl border border-white/70 bg-white/55 px-3.5 py-2 text-base font-medium text-zinc-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.35)] outline-none backdrop-blur-md backdrop-saturate-150 transition-[border-color,background-color,box-shadow] duration-200 placeholder:text-zinc-500 focus:border-[var(--accent)] focus:bg-white/75 focus:ring-4 focus:ring-red-500/15";
-const btnCls = "inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-extrabold text-[var(--on-accent)] shadow-[0_10px_24px_-10px_rgba(216,30,60,0.75),inset_0_1px_0_rgba(255,255,255,0.45)] transition-[filter,opacity] duration-200 hover:brightness-110 disabled:opacity-50";
-const ghostCls = "inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3.5 py-2 text-sm font-bold text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.4)] backdrop-blur-md backdrop-saturate-150 transition-[background-color,opacity] duration-200 hover:bg-white/85 disabled:opacity-50";
-const chipBtnCls = "inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-bold text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-12px_rgba(80,40,50,0.4)] backdrop-blur-md backdrop-saturate-150 transition-[background-color,opacity] duration-200 hover:bg-white/85 disabled:opacity-50";
-const cardCls = "[contain:layout_style] rounded-[1.75rem] border border-white/60 bg-gradient-to-b from-white/70 to-white/45 p-4 text-zinc-900 shadow-[0_24px_44px_-22px_rgba(90,45,60,0.4),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl backdrop-saturate-150";
-const pillGlassCls = "border border-white/70 bg-white/55 text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_24px_-14px_rgba(80,40,50,0.45)] backdrop-blur-xl backdrop-saturate-150";
+// V2.0 (linguagem da Central de conteúdo): containers brancos sólidos,
+// cantos bem arredondados, sombra leve, ação principal preta em pílula e
+// secundárias brancas/cinza claro. Sem glass/blur: além do visual calmo,
+// dezenas de superfícies com blur repintando juntas eram parte da
+// piscação a cada execução em segundo plano.
+const inputCls = "w-full rounded-2xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-[15px] font-medium text-[var(--text)] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-[var(--dim)] focus:border-[#110E11] focus:ring-4 focus:ring-black/10";
+const btnCls = "inline-flex items-center gap-1.5 rounded-full bg-[#110E11] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-[background-color,opacity] duration-200 hover:bg-zinc-800 disabled:opacity-50";
+const ghostCls = "inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white px-3.5 py-2 text-sm font-semibold text-[#3D3742] transition-[background-color,opacity] duration-200 hover:bg-[#F7F8F7] disabled:opacity-50";
+const chipBtnCls = "inline-flex items-center gap-1.5 rounded-full bg-[#F0F3F2] px-3 py-1.5 text-xs font-semibold text-[#3D3742] transition-[background-color,opacity] duration-200 hover:bg-[#E3E6E5] disabled:opacity-50";
+const cardCls = "[contain:layout_style] rounded-3xl bg-white p-4 text-[var(--text)] shadow-sm";
 
 function fmtDate(s: string) {
   if (!s) return "";
@@ -263,12 +262,8 @@ const VideoThumb = memo(function VideoThumb({ title, url, thumbnailUrl, badge }:
         : <div className="absolute inset-0 flex items-center justify-center text-[var(--dim)]"><Play size={40} /></div>}
       {url && (
         <>
-          <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition group-hover:bg-black/30">
-            <span className="flex h-14 w-20 items-center justify-center rounded-2xl bg-[var(--accent)] text-white shadow-[0_16px_32px_-10px_rgba(216,30,60,0.85)] transition group-hover:scale-105">
-              <Play size={28} fill="currentColor" />
-            </span>
-          </span>
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-extrabold text-white backdrop-blur-xl">
+          <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/15" />
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white">
             <Play size={12} fill="currentColor" /> Assistir no YouTube <ExternalLink size={12} />
           </span>
         </>
@@ -307,9 +302,9 @@ function Section({ title, hint, children, action }: { title: string; hint?: stri
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-2xl font-black tracking-tight text-[var(--accent)] sm:text-3xl">{title}</h2>
-          {hint && <p className={`mt-1.5 inline-block max-w-full rounded-2xl px-4 py-1.5 text-sm font-medium sm:rounded-full ${pillGlassCls}`}>{hint}</p>}
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">{title}</h2>
+          {hint && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--dim)]">{hint}</p>}
         </div>
         {action}
       </div>
@@ -319,7 +314,7 @@ function Section({ title, hint, children, action }: { title: string; hint?: stri
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-[1.75rem] border border-dashed border-red-200/80 bg-white/50 p-6 text-center text-sm text-zinc-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl backdrop-saturate-150">{children}</div>;
+  return <div className="rounded-3xl border border-dashed border-[#D8DDDB] bg-white p-6 text-center text-sm leading-relaxed text-[var(--dim)] shadow-sm">{children}</div>;
 }
 
 function StatusPill({ status }: { status: string }) {
@@ -334,8 +329,8 @@ function StatusPill({ status }: { status: string }) {
   const hot = status === "aguardando_confirmacao";
   const good = ["concluido", "publicado", "respondido", "aprovada", "publicada"].includes(status);
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold ring-1 ring-white/70 backdrop-blur-xl transition-[background-color,color] duration-300"
-      style={{ background: hot ? "var(--accent)" : good ? "rgba(220,252,231,0.85)" : "rgba(255,255,255,0.65)", color: hot ? "#ffffff" : good ? "#166534" : "#3f3f46" }}>
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-[background-color,color] duration-300"
+      style={{ background: hot ? "#FEF3C7" : good ? "#E2F3E8" : "#F0F3F2", color: hot ? "#92400E" : good ? "#1E7A45" : "#3D3742" }}>
       <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {status === "trabalhando" && <LoaderCircle size={12} className="animate-spin" />}
         {good && <Check size={12} />}
@@ -371,14 +366,14 @@ const TrendSearchOverlay = memo(function TrendSearchOverlay({ search, progress, 
     { label: "Salvando os novos cards no grid", done: search.phase === "concluido", current: false },
   ];
   return (
-    <div className="pointer-events-none fixed inset-0 z-[45] flex items-center justify-center bg-zinc-900/25 px-4 pb-safe pt-4"
+    <div className="pointer-events-none fixed inset-0 z-[45] flex items-center justify-center bg-zinc-900/20 px-4 pb-safe pt-4"
       role="status" aria-live="polite"
       aria-label={search.phase === "concluido" ? "Busca de tendências concluída"
         : search.phase === "erro" ? "A busca de tendências não concluiu"
         : "Buscando tendências, aguarde"}>
-      <div className={`w-full max-w-sm rounded-[1.75rem] border border-white/60 bg-gradient-to-b from-white/90 to-white/75 p-5 text-zinc-900 shadow-[0_32px_64px_-24px_rgba(90,45,60,0.55),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl backdrop-saturate-150 ${search.leaving ? "overlay-leaving" : "overlay-enter"}`}>
+      <div className={`w-full max-w-sm rounded-[28px] bg-white p-5 text-[var(--text)] shadow-xl ${search.leaving ? "overlay-leaving" : "overlay-enter"}`}>
         <div className="flex items-start gap-3">
-          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_26px_-10px_rgba(216,30,60,0.9)] ${search.phase === "concluido" ? "bg-emerald-500" : "bg-[var(--accent)]"}`}>
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${search.phase === "concluido" ? "bg-[#E2F3E8] text-[#1E7A45]" : search.phase === "erro" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F0F3F2] text-[#110E11]"}`}>
             {search.phase === "concluido"
               ? <Check size={22} />
               : search.phase === "erro"
@@ -386,12 +381,12 @@ const TrendSearchOverlay = memo(function TrendSearchOverlay({ search, progress, 
                 : <LoaderCircle size={22} className="animate-spin" />}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-black leading-tight tracking-tight">
+            <h2 className="text-lg font-bold leading-tight tracking-tight">
               {search.phase === "concluido" ? "Tendências atualizadas"
                 : search.phase === "erro" ? "A busca não concluiu"
                 : "Buscando tendências…"}
             </h2>
-            <p className="mt-0.5 text-sm font-medium text-zinc-600">
+            <p className="mt-0.5 text-sm font-medium text-[var(--dim)]">
               {search.phase === "concluido" ? "Os novos vídeos já estão no grid de Ideias."
                 : search.phase === "erro" ? "Nada foi apagado — o grid continua como estava."
                 : `O agente está procurando os vídeos em alta ${elapsedLabel}.`}
@@ -400,16 +395,16 @@ const TrendSearchOverlay = memo(function TrendSearchOverlay({ search, progress, 
         </div>
 
         {working && (
-          <div aria-hidden="true" className="mt-4 h-1.5 overflow-hidden rounded-full bg-red-100">
-            <div className="overlay-bar-slide h-full w-1/3 rounded-full bg-[var(--accent)]" />
+          <div aria-hidden="true" className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#F0F3F2]">
+            <div className="overlay-bar-slide h-full w-1/3 rounded-full bg-[#110E11]" />
           </div>
         )}
 
         {search.phase !== "erro" ? (
           <ol className="mt-4 space-y-2">
             {steps.map((s) => (
-              <li key={s.label} className={`flex items-center gap-2.5 text-sm ${s.done ? "font-bold text-zinc-800" : s.current ? "font-bold text-zinc-900" : "font-medium text-zinc-500"}`}>
-                <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-1 ring-white/70 ${s.done ? "bg-emerald-100 text-emerald-700" : s.current ? "bg-red-100 text-[var(--accent)]" : "bg-white/70 text-zinc-400"}`}>
+              <li key={s.label} className={`flex items-center gap-2.5 text-sm ${s.done ? "font-bold text-[#3D3742]" : s.current ? "font-bold text-[var(--text)]" : "font-medium text-[var(--dim)]"}`}>
+                <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${s.done ? "bg-[#E2F3E8] text-[#1E7A45]" : s.current ? "bg-[#110E11] text-white" : "bg-[#F0F3F2] text-zinc-400"}`}>
                   {s.done ? <Check size={12} /> : s.current ? <LoaderCircle size={12} className="animate-spin" /> : <Clock size={12} />}
                 </span>
                 {s.label}
@@ -417,13 +412,13 @@ const TrendSearchOverlay = memo(function TrendSearchOverlay({ search, progress, 
             ))}
           </ol>
         ) : (
-          <p className="mt-4 max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-red-100/70 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+          <p className="mt-4 max-h-32 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-[#F7F8F7] px-3.5 py-2.5 text-sm leading-relaxed text-[#3D3742]">
             {search.error || "Motivo não registrado — veja o pedido em “Pedidos ao agente”."}
           </p>
         )}
 
         {working && progress && progress !== "Agente trabalhando…" && (
-          <p className="mt-3 line-clamp-2 text-xs font-medium leading-snug text-zinc-500">{progress}</p>
+          <p className="mt-3 line-clamp-2 text-xs font-medium leading-snug text-[var(--dim)]">{progress}</p>
         )}
 
         <div className="pointer-events-auto mt-5 flex flex-wrap gap-2">
@@ -439,7 +434,7 @@ const TrendSearchOverlay = memo(function TrendSearchOverlay({ search, progress, 
             </button>
           ) : null}
           {working && (
-            <p className="w-full text-xs leading-snug text-zinc-500">
+            <p className="w-full text-xs leading-snug text-[var(--dim)]">
               Pode continuar digitando, rolando e assistindo — nada aqui trava o painel.
               Quando terminar, este aviso some e um toast confirma.
             </p>
@@ -746,20 +741,21 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useLocalState("sidebar-recolhida", false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const floatingBtnRef = useRef<HTMLButtonElement>(null);
+  const requestsBtnRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const activeCount = data?.requests.filter((r) => r.status === "recebido" || r.status === "trabalhando").length ?? 0;
   const collapseSidebar = useCallback(() => setSidebarCollapsed(true), [setSidebarCollapsed]);
   const expandSidebar = useCallback(() => setSidebarCollapsed(false), [setSidebarCollapsed]);
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
-    floatingBtnRef.current?.focus({ preventScroll: true });
+    (window.innerWidth >= 1024 ? requestsBtnRef.current : floatingBtnRef.current)?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
     if (!drawerOpen) return;
-    if (window.innerWidth < 1080) drawerCloseRef.current?.focus({ preventScroll: true });
+    if (window.innerWidth < 1280) drawerCloseRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeDrawer(); };
     // Trava a rolagem do fundo só enquanto a gaveta cobre a tela estreita.
-    const lock = () => { document.body.style.overflow = window.innerWidth < 1080 ? "hidden" : ""; };
+    const lock = () => { document.body.style.overflow = window.innerWidth < 1280 ? "hidden" : ""; };
     lock();
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", lock);
@@ -770,36 +766,124 @@ export function App() {
     };
   }, [drawerOpen, closeDrawer]);
 
+  // Contadores discretos da navegação (sidebar): só onde ajudam a decidir.
+  const navCounts: Partial<Record<TabId, number>> = {
+    ideias: data?.trends.filter((t) => t.state === "nova" && !isShortTrend(t)).length ?? 0,
+    quadro: data?.ideas.filter((i) => i.status === "aprovada").length ?? 0,
+    upload: data?.uploads.filter((u) => u.status === "aguardando_confirmacao").length ?? 0,
+    engajamento: data?.engagement.filter((e) => e.status === "pendente" || e.status === "rascunho_pronto").length ?? 0,
+  };
+  const channelHandle = data?.settings.channelHandle ?? "@seucanal";
+  const googleConnected = data?.settings.connectionStatus === "conectado";
+  const toggleRequests = () => {
+    if (window.innerWidth >= 1280) setSidebarCollapsed(!sidebarCollapsed);
+    else setDrawerOpen(true);
+  };
+  const brandMark = (
+    <span aria-hidden="true" className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#110E11] text-white">
+      <Play size={15} fill="currentColor" />
+      <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--yt)] ring-2 ring-white" />
+    </span>
+  );
+
   return (
-    <div className="yt-grid-bg min-h-screen text-[var(--text)]">
+    <div className="yt-grid-bg min-h-dvh text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -right-14 top-20 flex h-24 w-32 rotate-12 items-center justify-center rounded-[2rem] bg-gradient-to-br from-[#ff3355] to-[#c4001d] shadow-[0_24px_44px_-16px_rgba(216,30,60,0.8)] sm:-right-8 sm:h-32 sm:w-44">
-          <Play size={44} className="text-white" fill="currentColor" />
-        </div>
-        <div className="absolute -left-16 top-[62%] flex h-20 w-28 -rotate-12 items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-[#ff3355] to-[#c4001d] opacity-90 shadow-[0_24px_44px_-16px_rgba(216,30,60,0.8)] sm:-left-10 sm:h-28 sm:w-40">
-          <Play size={38} className="text-white" fill="currentColor" />
-        </div>
-      </div>
-      <div className="mx-auto flex w-full max-w-[1500px] items-start gap-4 px-4">
-      {/* @container: as grades respondem à largura real da coluna principal
-          (com sidebar aberta, recolhida ou em gaveta), não à da janela. */}
-      <main className="@container relative z-10 min-w-0 flex-1 pb-28 pt-4">
-        <header className="relative mb-4">
-          <div className="pr-28 sm:pr-44">
-            <p className={`inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-4 text-sm font-bold ${pillGlassCls}`}>
-              <span className="flex h-7 w-9 items-center justify-center rounded-full bg-[var(--accent)]"><Play size={14} fill="currentColor" /></span>
-              {data?.settings.channelHandle ?? "@seucanal"}
-            </p>
-            <h1 className="mt-2 text-4xl font-black leading-none tracking-tight text-[var(--accent)] sm:text-6xl">O que gravar a seguir?</h1>
-            <p className={`mt-2.5 inline-block max-w-full rounded-2xl px-4 py-1.5 text-sm font-medium sm:rounded-full ${pillGlassCls}`}>Tendências, lives, upload, SEO e engajamento — nada publica sem a sua confirmação.</p>
-          </div>
-          <span aria-hidden={pendingConfirm === 0 || undefined}
-            className={`absolute right-0 top-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-2.5 py-1.5 text-xs font-extrabold text-white shadow-[0_12px_26px_-10px_rgba(216,30,60,0.9)] transition-opacity duration-300 sm:px-3.5 sm:text-sm ${pendingConfirm > 0 ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-            <CircleAlert size={14} /> {pendingConfirm || lastPendingRef.current} aguardando você
+      <div className="mx-auto flex w-full max-w-[1600px] items-start lg:gap-4 lg:p-4">
+      {/* Sidebar principal (computador), no padrão da Central de conteúdo:
+          branca, flutuante, arredondada, itens compactos e rodapé com o
+          canal. A rolagem continua sendo a da janela (scroll por aba e
+          âncora de foco intactos); a sidebar só fica sticky. */}
+      <aside aria-label="Navegação principal"
+        className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-60 shrink-0 flex-col overflow-y-auto rounded-[28px] bg-white p-4 shadow-sm lg:flex">
+        <div className="flex items-center gap-2.5 px-1.5 pt-1 pb-4">
+          {brandMark}
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[15px] font-bold tracking-tight">Painel do Criador</span>
+            <span className="block text-xs text-[var(--dim)]">YouTube Trends</span>
           </span>
+        </div>
+        <button type="button" ref={requestsBtnRef} onClick={toggleRequests}
+          aria-label={`Pedidos ao agente${activeCount ? ` (${activeCount} em andamento)` : ""}`}
+          className="flex items-center justify-center gap-1.5 rounded-full bg-[#110E11] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-zinc-800">
+          <History size={17} /> Pedidos ao agente
+          {activeCount > 0 && (
+            <span aria-hidden="true" className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[#110E11]">{activeCount}</span>
+          )}
+        </button>
+        <nav className="mt-3 flex flex-col gap-0.5" aria-label="Áreas do painel">
+          <div className="px-3.5 pt-2 pb-1.5 text-[11px] font-bold tracking-widest text-[var(--dim)] uppercase">
+            Seu canal
+          </div>
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const count = navCounts[id] ?? 0;
+            return (
+              <button key={id} type="button" onClick={() => switchTab(id)}
+                aria-current={activeTab === id ? "page" : undefined}
+                className={`flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-left text-[15px] transition-colors ${
+                  activeTab === id ? "bg-[#F0F3F2] font-bold text-[var(--text)]" : "font-medium text-[#3D3742] hover:bg-[#F7F8F7]"}`}>
+                <Icon size={18} className="shrink-0" />
+                <span className="flex-1">{label}</span>
+                {count > 0 && <span className="text-xs font-medium text-[var(--dim)]">{count}</span>}
+              </button>
+            );
+          })}
+        </nav>
+        <span className="flex-1" />
+        {pendingConfirm > 0 && (
+          <p role="status" className="mx-1 mb-2 flex items-center gap-2 rounded-2xl bg-[#FEF3C7] px-3 py-2 text-[13px] font-semibold text-[#92400E]">
+            <CircleAlert size={15} className="shrink-0" />
+            {pendingConfirm} aguardando sua confirmação
+          </p>
+        )}
+        <div className="flex items-center gap-2.5 rounded-2xl px-2.5 py-2">
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F0F3F2] text-[#110E11]">
+            <Play size={16} fill="currentColor" />
+          </span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-sm font-bold">{channelHandle}</span>
+            <span className="flex items-center gap-1.5 text-xs text-[var(--dim)]">
+              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${googleConnected ? "bg-[#1E7A45]" : "bg-zinc-300"}`} />
+              {googleConnected ? "Google conectado" : "Google não conectado"}
+            </span>
+          </span>
+        </div>
+        <p className="px-2.5 pb-1 text-xs leading-relaxed text-[var(--dim)]">
+          Nada publica sem a sua confirmação.
+        </p>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* topo compacto (celular/tablet) */}
+        <header className="flex items-center gap-2.5 px-4 pt-safe lg:hidden">
+          <span className="flex items-center gap-2.5 pt-3">
+            {brandMark}
+            <span className="leading-tight">
+              <span className="block text-[15px] font-bold tracking-tight">Painel do Criador</span>
+              <span className="block text-xs text-[var(--dim)]">{channelHandle}</span>
+            </span>
+          </span>
+          <span className="flex-1" />
+          {pendingConfirm > 0 && (
+            <span role="status" aria-label={`${pendingConfirm} aguardando sua confirmação`}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-2 text-xs font-semibold text-[#92400E]">
+              <CircleAlert size={14} /> {pendingConfirm}
+            </span>
+          )}
+          <button type="button" ref={floatingBtnRef} onClick={() => setDrawerOpen(true)}
+            aria-label={`Abrir histórico de pedidos ao agente${activeCount ? ` (${activeCount} em andamento)` : ""}`}
+            aria-haspopup="dialog" aria-expanded={drawerOpen}
+            className="relative mt-3 flex items-center gap-1.5 rounded-full bg-[#110E11] px-4 py-2.5 text-sm font-semibold text-white">
+            <History size={16} /> Pedidos
+            {activeCount > 0 && (
+              <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--yt)] px-1 text-[11px] font-bold text-white">{activeCount}</span>
+            )}
+          </button>
         </header>
 
+      {/* @container: as grades respondem à largura real da coluna principal
+          (com sidebars abertas, recolhidas ou em gaveta), não à da janela. */}
+      <main className="@container relative z-10 min-w-0 px-3 py-4 pb-28 sm:px-5 lg:px-2 lg:py-2 lg:pb-10">
         {state.isPending && !data && <Empty>Carregando seu painel…</Empty>}
         {state.error && !data && <Empty>Não consegui carregar. <button type="button" className={ghostCls} onClick={() => state.refetch()}>Tentar de novo</button></Empty>}
         {data && (
@@ -837,57 +921,50 @@ export function App() {
           </>
         )}
       </main>
+      </div>
 
       {sidebarCollapsed && (
-        <div className="sticky top-4 z-10 mt-4 hidden shrink-0 min-[1080px]:block">
+        <div className="sticky top-4 z-10 hidden shrink-0 min-[1280px]:block">
           <button type="button" onClick={expandSidebar}
             aria-label={`Expandir histórico de pedidos ao agente${activeCount ? ` (${activeCount} em andamento)` : ""}`}
-            className={`relative flex w-11 flex-col items-center gap-2 rounded-full py-3.5 text-zinc-800 transition hover:bg-white/85 ${pillGlassCls}`}>
+            className="relative flex w-11 flex-col items-center gap-2 rounded-full bg-white py-3.5 text-[#3D3742] shadow-sm transition-colors hover:bg-[#F7F8F7]">
             <PanelRightOpen size={19} />
-            <History size={19} className="text-[var(--accent)]" />
-            <span aria-hidden="true" className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[11px] font-black text-white transition-opacity duration-300 ${activeCount > 0 ? "opacity-100" : "opacity-0"}`}>{activeCount || "0"}</span>
+            <History size={19} />
+            <span aria-hidden="true" className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--yt)] px-1 text-[11px] font-bold text-white transition-opacity duration-300 ${activeCount > 0 ? "opacity-100" : "opacity-0"}`}>{activeCount || "0"}</span>
           </button>
         </div>
       )}
       {/* Sidebar de pedidos: fixa/sticky com rolagem própria no desktop;
-          abaixo de 1080px vira gaveta à direita (mesmo elemento, sem
+          abaixo de 1280px vira gaveta à direita (mesmo elemento, sem
           remontar — scroll e item expandido ficam intactos). */}
       <aside aria-label="Histórico de pedidos ao agente"
-        className={`fixed right-0 top-0 bottom-safe-offset-3 z-40 w-[min(360px,92vw)] p-3 min-[1080px]:sticky min-[1080px]:top-4 min-[1080px]:bottom-auto min-[1080px]:z-10 min-[1080px]:mt-4 min-[1080px]:h-[calc(100dvh-7rem)] min-[1080px]:w-[340px] min-[1080px]:shrink-0 min-[1080px]:p-0 ${drawerOpen ? "block max-[1079px]:animate-[drawer-in_300ms_ease-out] motion-reduce:animate-none" : "hidden"} ${sidebarCollapsed ? "min-[1080px]:hidden" : "min-[1080px]:block"}`}>
+        className={`fixed right-0 top-0 bottom-safe-offset-3 z-40 w-[min(360px,92vw)] p-3 min-[1280px]:sticky min-[1280px]:top-4 min-[1280px]:bottom-auto min-[1280px]:z-10 min-[1280px]:h-[calc(100dvh-2rem)] min-[1280px]:w-[320px] min-[1280px]:shrink-0 min-[1280px]:p-0 ${drawerOpen ? "block max-[1279px]:animate-[drawer-in_300ms_ease-out] motion-reduce:animate-none" : "hidden"} ${sidebarCollapsed ? "min-[1280px]:hidden" : "min-[1280px]:block"}`}>
         <RequestsPanel requests={data?.requests ?? []} loading={!data && state.isPending}
           onCollapse={collapseSidebar} onCloseDrawer={closeDrawer} closeRef={drawerCloseRef} />
       </aside>
       {drawerOpen && (
         <div aria-hidden="true" onClick={closeDrawer}
-          className="fixed inset-0 z-[35] bg-zinc-900/35 backdrop-blur-[2px] min-[1080px]:hidden" />
+          className="fixed inset-0 z-[35] bg-zinc-900/30 min-[1280px]:hidden" />
       )}
-      <button type="button" ref={floatingBtnRef} onClick={() => setDrawerOpen(true)}
-        aria-label={`Abrir histórico de pedidos ao agente${activeCount ? ` (${activeCount} em andamento)` : ""}`}
-        aria-haspopup="dialog" aria-expanded={drawerOpen}
-        className="fixed right-4 bottom-safe-offset-24 z-30 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_16px_32px_-10px_rgba(216,30,60,0.85),inset_0_1px_0_rgba(255,255,255,0.45)] transition-[filter] duration-200 hover:brightness-110 min-[1080px]:hidden">
-        <History size={17} />
-        Pedidos
-        <span aria-hidden="true" className={`absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-black text-[var(--accent)] shadow transition-opacity duration-300 ${activeCount > 0 ? "opacity-100" : "opacity-0"}`}>{activeCount || "0"}</span>
-      </button>
       </div>
 
       {/* Indicador de segundo plano + toasts: fixos, sem empurrar o layout,
           sem roubar foco e sem bloquear a tela. */}
       <p role="status" aria-hidden={!activeReq || undefined}
-        className={`pointer-events-none fixed left-4 bottom-safe-offset-24 z-30 inline-flex max-w-[min(26rem,calc(100vw-2rem))] items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[opacity,transform] duration-300 motion-reduce:transition-none ${pillGlassCls} ${activeReq ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
-        <LoaderCircle size={16} className={`shrink-0 text-[var(--accent)] ${activeReq ? "animate-spin" : ""}`} />
+        className={`pointer-events-none fixed left-3 bottom-safe-offset-24 z-30 inline-flex max-w-[min(26rem,calc(100vw-1.5rem))] items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-[#3D3742] shadow-xl transition-[opacity,transform] duration-300 motion-reduce:transition-none lg:left-6 lg:bottom-6 ${activeReq ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
+        <LoaderCircle size={16} className={`shrink-0 ${activeReq ? "animate-spin" : ""}`} />
         <span>Trabalhando em segundo plano: {(REQUEST_TYPE_LABELS[activeReq?.type ?? lastActiveTypeRef.current] ?? (activeReq?.type ?? lastActiveTypeRef.current).replace(/_/g, " ")).toLowerCase()}… pode continuar usando o painel.</span>
       </p>
-      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-safe-offset-40 z-30 flex flex-col items-end gap-2 min-[1080px]:bottom-safe-offset-24">
+      <div aria-live="polite" className="pointer-events-none fixed right-3 bottom-safe-offset-40 z-30 flex flex-col items-end gap-2 lg:right-6 lg:bottom-6">
           {toasts.map((t) => (
-            <div key={t.id} className={`pointer-events-auto flex max-w-[min(22rem,calc(100vw-2rem))] items-start gap-2 rounded-3xl px-4 py-2.5 text-sm font-medium ${t.leaving ? "toast-leaving" : "toast-enter"} ${pillGlassCls}`}>
+            <div key={t.id} className={`pointer-events-auto flex max-w-[min(22rem,calc(100vw-1.5rem))] items-start gap-2 rounded-3xl bg-[#110E11] px-4 py-3 text-sm font-medium text-white shadow-2xl ${t.leaving ? "toast-leaving" : "toast-enter"}`}>
               {t.kind === "done"
                 ? <Check size={16} className="mt-0.5 shrink-0" style={{ color: "var(--green)" }} />
                 : t.kind === "error"
-                  ? <CircleAlert size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                  : <Sparkles size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" />}
+                  ? <CircleAlert size={16} className="mt-0.5 shrink-0 text-[#FBBF24]" />
+                  : <Sparkles size={16} className="mt-0.5 shrink-0" />}
               <span>{t.text}</span>
-              <button type="button" aria-label="Fechar aviso" className="shrink-0 rounded-full p-0.5 text-zinc-500 transition-colors duration-200 hover:text-zinc-900"
+              <button type="button" aria-label="Fechar aviso" className="shrink-0 rounded-full p-0.5 text-white/60 transition-colors duration-200 hover:text-white"
                 onClick={() => dismissToast(t.id)}>
                 <X size={14} />
               </button>
@@ -908,14 +985,15 @@ export function App() {
           onMinimize={minimizeManualSearch} onClose={closeManualSearch} />
       )}
 
-      <nav aria-label="Áreas do painel" className="fixed inset-x-0 bottom-0 z-20 border-t border-white/60 bg-white/55 pb-safe shadow-[0_-18px_40px_-28px_rgba(90,45,60,0.55),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop-saturate-150">
-        <div className="mx-auto grid max-w-6xl grid-cols-8 gap-1 px-1.5 py-1.5">
-          {TABS.map(({ id, label, icon: Icon }) => (
+      <nav aria-label="Áreas do painel"
+        className="fixed inset-x-3 bottom-safe-offset-3 z-40 rounded-full bg-white px-1.5 py-1.5 shadow-xl lg:hidden">
+        <div className="grid grid-cols-8 gap-0.5">
+          {TABS.map(({ id, shortLabel, icon: Icon }) => (
             <button key={id} type="button" onClick={() => switchTab(id)} aria-current={activeTab === id ? "page" : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[10px] font-bold transition sm:text-xs"
-              style={{ background: activeTab === id ? "var(--accent)" : "transparent", color: activeTab === id ? "#ffffff" : "#5f5f6b" }}>
-              <Icon size={20} />
-              <span className="leading-none">{label}</span>
+              className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[10px] font-semibold transition-colors ${
+                activeTab === id ? "bg-[#110E11] text-white" : "text-[var(--dim)]"}`}>
+              <Icon size={19} />
+              <span className="leading-none">{shortLabel}</span>
             </button>
           ))}
         </div>
@@ -945,33 +1023,33 @@ const RequestItem = memo(function RequestItem({ r, expanded, onToggle }: { r: Ag
     : r.result || r.progress;
   const label = REQUEST_TYPE_LABELS[r.type] ?? r.type.replace(/_/g, " ");
   return (
-    <article className={`[contain:layout_style] overflow-hidden rounded-3xl border backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color,box-shadow] duration-300 ${active ? "border-red-200/90 bg-white/85 shadow-[0_14px_30px_-18px_rgba(216,30,60,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]" : "border-white/60 bg-white/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"}`}>
+    <article className={`[contain:layout_style] overflow-hidden rounded-2xl transition-[background-color] duration-300 ${active ? "bg-[#F0F3F2]" : "bg-[#F7F8F7]"}`}>
       <button type="button" onClick={() => onToggle(r.id)} aria-expanded={expanded}
         aria-controls={`pedido-${r.id}-detalhe`}
         aria-label={`Pedido ${r.id}, ${label}, ${expanded ? "recolher" : "expandir"} detalhes`}
-        className="block w-full px-3.5 py-3 text-left transition hover:bg-white/45">
+        className="block w-full px-3.5 py-2.5 text-left transition-colors hover:bg-[#F0F3F2]">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className="text-sm font-extrabold text-zinc-900">#{r.id} {label}</span>
+          <span className="text-sm font-semibold text-[var(--text)]">#{r.id} {label}</span>
           <StatusPill status={r.status} />
           <ChevronDown size={16} aria-hidden="true"
-            className={`ml-auto shrink-0 text-zinc-500 transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
+            className={`ml-auto shrink-0 text-[var(--dim)] transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
         </span>
         <span className="mt-1 block text-xs font-medium text-[var(--dim)]">{fmtDateTime(r.createdAt)}</span>
         {!expanded && (
-          <span className="mt-1.5 line-clamp-2 min-h-[2.5em] text-[13px] leading-snug text-zinc-600">{summary || "\u00A0"}</span>
+          <span className="mt-1.5 line-clamp-2 min-h-[2.5em] text-[13px] leading-snug text-[var(--dim)]">{summary || "\u00A0"}</span>
         )}
       </button>
       {expanded && (
-        <div id={`pedido-${r.id}-detalhe`} className="space-y-2 border-t border-white/60 px-3.5 py-3">
+        <div id={`pedido-${r.id}-detalhe`} className="space-y-2 border-t border-white px-3.5 py-3">
           {r.progress && r.result && r.progress !== r.result && (
-            <p className="whitespace-pre-wrap break-words text-[13px] font-medium italic leading-relaxed text-zinc-600">{r.progress}</p>
+            <p className="whitespace-pre-wrap break-words text-[13px] font-medium italic leading-relaxed text-[var(--dim)]">{r.progress}</p>
           )}
           {(r.result || r.progress)
-            ? <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-800">{r.result || r.progress}</p>
-            : <p className="text-sm text-zinc-600">{active ? "O agente ainda está trabalhando neste pedido…" : "Sem resultado registrado."}</p>}
+            ? <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#3D3742]">{r.result || r.progress}</p>
+            : <p className="text-sm text-[var(--dim)]">{active ? "O agente ainda está trabalhando neste pedido…" : "Sem resultado registrado."}</p>}
           {r.payload && (
-            <details className="text-[13px] text-zinc-600">
-              <summary className="cursor-pointer font-bold text-zinc-700">O que foi pedido</summary>
+            <details className="text-[13px] text-[var(--dim)]">
+              <summary className="cursor-pointer font-bold text-[#3D3742]">O que foi pedido</summary>
               <p className="mt-1.5 whitespace-pre-wrap break-words leading-relaxed">{r.payload}</p>
             </details>
           )}
@@ -1021,41 +1099,41 @@ function RequestsSidebar({ requests, loading, onCollapse, onCloseDrawer, closeRe
   }, []);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-white/60 bg-gradient-to-b from-white/85 to-white/70 text-zinc-900 shadow-[0_24px_44px_-22px_rgba(90,45,60,0.45),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl backdrop-saturate-150 min-[1080px]:from-white/70 min-[1080px]:to-white/45">
-      <div className="flex items-center gap-2 border-b border-white/60 px-4 pb-3 pt-4">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-[0_10px_22px_-8px_rgba(216,30,60,0.9)]">
+    <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-white text-[var(--text)] shadow-sm">
+      <div className="flex items-center gap-2 px-4 pb-2 pt-4">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F0F3F2] text-[#110E11]">
           <History size={16} />
         </span>
-        <h2 className="min-w-0 flex-1 truncate text-lg font-black tracking-tight text-[var(--accent)]">Pedidos ao agente</h2>
+        <h2 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight">Pedidos ao agente</h2>
         {requests.length > 0 && (
-          <span className="shrink-0 rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{requests.length}</span>
+          <span className="shrink-0 rounded-full bg-[#F0F3F2] px-2.5 py-0.5 text-xs font-semibold text-[#3D3742]">{requests.length}</span>
         )}
         <button type="button" onClick={onCollapse} aria-label="Recolher histórico de pedidos"
-          className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-600 transition hover:bg-white/80 hover:text-zinc-900 min-[1080px]:inline-flex">
+          className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--dim)] transition-colors hover:bg-[#F7F8F7] hover:text-[var(--text)] min-[1280px]:inline-flex">
           <PanelRightClose size={18} />
         </button>
         <button type="button" ref={closeRef} onClick={onCloseDrawer} aria-label="Fechar histórico de pedidos"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-600 transition hover:bg-white/80 hover:text-zinc-900 min-[1080px]:hidden">
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--dim)] transition-colors hover:bg-[#F7F8F7] hover:text-[var(--text)] min-[1280px]:hidden">
           <X size={18} />
         </button>
       </div>
-      <p role="status" className={`flex h-9 items-center gap-2 border-b border-white/60 px-4 text-[13px] font-bold text-zinc-800 transition-[background-color] duration-300 ${activeCount > 0 ? "bg-red-50/70" : "bg-transparent"}`}>
+      <p role="status" className="flex h-8 items-center gap-2 px-4 text-[13px] font-medium text-[var(--dim)]">
         <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center">
           {/* Ponto pulsante em vez de mais um spinner: durante uma execução
               já giram o pill de segundo plano e o StatusPill do pedido;
               cada spinner sobre glass força repintura do blur ao redor. */}
-          {activeCount > 0 && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--accent)]" />}
+          {activeCount > 0 && <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--yt)]" />}
         </span>
         <span className="truncate">{activeCount > 0
           ? (activeCount === 1 ? "1 pedido em andamento." : `${activeCount} pedidos em andamento.`)
           : "Nenhum pedido em andamento."}</span>
       </p>
       <div ref={listRef} onScroll={onListScroll}
-        className="sidebar-scroll min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3">
+        className="sidebar-scroll min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 pb-3 pt-1">
         {loading
-          ? <p className="px-1.5 py-2 text-sm text-zinc-600">Carregando o histórico…</p>
+          ? <p className="px-1.5 py-2 text-sm text-[var(--dim)]">Carregando o histórico…</p>
           : ordered.length === 0
-            ? <p className="px-1.5 py-2 text-sm leading-relaxed text-zinc-600">Nenhum pedido ainda. Quando você buscar tendências, comentários ou métricas, o andamento e o resultado ficam registrados aqui.</p>
+            ? <p className="px-1.5 py-2 text-sm leading-relaxed text-[var(--dim)]">Nenhum pedido ainda. Quando você buscar tendências, comentários ou métricas, o andamento e o resultado ficam registrados aqui.</p>
             : ordered.map((r) => <RequestItem key={r.id} r={r} expanded={expandedId === r.id} onToggle={toggle} />)}
       </div>
     </div>
@@ -1096,8 +1174,9 @@ function CopyButton({ label, ariaLabel, getText }: { label: string; ariaLabel: s
  *   ao agente (sidebar) — legenda via yt-dlp, senão áudio + whisper local;
  * - trabalhando: só este bloco muda, em segundo plano, sem piscar o resto;
  * - pronto: fonte usada, transcrição completa expansível/copiável (buscada
- *   sob demanda), análise, roteiro recriado e "Salvar como ideia" (quadro,
- *   status roteiro);
+ *   sob demanda), análise, roteiro recriado e o cartão único do quadro
+ *   (status aprovada — salvar a ideia e transcrever o mesmo vídeo, em
+ *   qualquer ordem, cai sempre no mesmo cartão);
  * - erro: motivo + tentar de novo.
  */
 const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channel, tr, status, errorMessage, mut }: {
@@ -1146,7 +1225,7 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
           {working
             ? "Legenda via yt-dlp; sem legenda, áudio + whisper local. Acompanhe na sidebar de pedidos — pode continuar usando o painel."
             : status === "error"
-              ? <>Não deu para transcrever: <span className="font-medium text-zinc-700">{errorMessage || "motivo não registrado — veja o pedido na sidebar."}</span></>
+              ? <>Não deu para transcrever: <span className="font-medium text-[#3D3742]">{errorMessage || "motivo não registrado — veja o pedido na sidebar."}</span></>
               : "O agente transcreve o vídeo (legenda via yt-dlp; sem legenda, whisper local), analisa a estrutura e entrega a reescrita completa do roteiro, palavra por palavra, pronta para teleprompter — só ler e gravar."}
         </p>
         {status === "error" && !working && (
@@ -1159,13 +1238,13 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
   }
   const toggle = (which: "transcript" | "script") => setExpanded((p) => (p === which ? "none" : which));
   return (
-    <div className="space-y-2 rounded-2xl bg-white/65 px-3.5 py-3 ring-1 ring-white/70">
+    <div className="space-y-2 rounded-2xl bg-[#F7F8F7] px-3.5 py-3">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="inline-flex items-center gap-1.5 font-extrabold text-zinc-900"><FileText size={15} className="text-[var(--accent)]" /> Transcrição pronta</span>
-        <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-bold text-zinc-700 ring-1 ring-white/70">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--text)]"><FileText size={15} className="text-[var(--accent)]" /> Transcrição pronta</span>
+        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-[#3D3742]">
           Fonte: {transcriptionSourceLabel(tr.source)}
         </span>
-        {working && <span className="inline-flex items-center gap-1 text-xs font-bold text-zinc-700" role="status"><LoaderCircle size={13} className="animate-spin text-[var(--accent)]" /> Refazendo em segundo plano…</span>}
+        {working && <span className="inline-flex items-center gap-1 text-xs font-bold text-[#3D3742]" role="status"><LoaderCircle size={13} className="animate-spin text-[var(--accent)]" /> Refazendo em segundo plano…</span>}
       </p>
       {tr.scriptTitle && <p className="text-sm leading-snug"><strong className="text-[var(--accent)]">Roteiro recriado:</strong> {tr.scriptTitle}</p>}
       <div className="flex flex-wrap gap-1.5">
@@ -1185,7 +1264,7 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
         )}
         {tr.recreatedScript && (
           tr.ideaId
-            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/85 px-3 py-1.5 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70"><Check size={13} /> Salva no quadro (roteiro)</span>
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E2F3E8] px-3 py-1.5 text-xs font-semibold text-[#1E7A45]"><Check size={13} /> Salva no quadro (aprovada)</span>
             : <button type="button" className={chipBtnCls} disabled={saveIdea.isPending}
                 aria-label={`Salvar roteiro recriado de ${title} como ideia no quadro`}
                 onClick={() => saveIdea.mutate(tr.id)}>
@@ -1198,7 +1277,7 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
           <p className="text-xs font-medium text-[var(--dim)]">
             {tr.transcriptChars.toLocaleString("pt-BR")} caracteres · {transcriptionSourceLabel(tr.source)} · salva em {fmtDateTime(tr.updatedAt)}
           </p>
-          <div className="sidebar-scroll max-h-80 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-2xl bg-white/70 px-3.5 py-3 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+          <div className="sidebar-scroll max-h-80 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-2xl bg-[#F0F3F2] px-3.5 py-3 text-sm leading-relaxed text-[#3D3742]">
             {fullTranscript.data?.transcript ?? (fullTranscript.isPending ? `${tr.transcriptPreview}…\n\nCarregando a transcrição completa…` : tr.transcriptPreview)}
           </div>
           <CopyButton label="Copiar transcrição" ariaLabel={`Copiar transcrição completa de ${title}`}
@@ -1208,11 +1287,11 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
       {expanded === "script" && tr.recreatedScript && (
         <div className="space-y-2">
           {tr.analysis && (
-            <div className="whitespace-pre-wrap break-words rounded-2xl bg-white/70 px-3.5 py-3 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+            <div className="whitespace-pre-wrap break-words rounded-2xl bg-[#F0F3F2] px-3.5 py-3 text-sm leading-relaxed text-[#3D3742]">
               <strong className="text-[var(--accent)]">Por que funciona (estrutura):</strong>{"\n"}{tr.analysis}
             </div>
           )}
-          <div className="sidebar-scroll max-h-96 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-2xl bg-white/70 px-3.5 py-3 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+          <div className="sidebar-scroll max-h-96 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-2xl bg-[#F0F3F2] px-3.5 py-3 text-sm leading-relaxed text-[#3D3742]">
             {tr.recreatedScript}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -1236,7 +1315,7 @@ const TranscriptionBlock = memo(function TranscriptionBlock({ url, title, channe
         </button>
       </div>
       {confirmingDelete && (
-        <div className="rounded-2xl bg-red-100/70 p-3 text-sm ring-1 ring-white/70">
+        <div className="rounded-2xl bg-[#F0F3F2] p-3 text-sm">
           <p className="mb-2"><strong>Apagar esta transcrição?</strong> O roteiro recriado dela também sai do card. Uma ideia já salva no quadro não é apagada.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnCls} disabled={del.isPending}
@@ -1275,10 +1354,10 @@ function TrendCard({ t, mut, transcription, transcribeStatus, transcribeError, l
     <article data-trend-id={t.id} aria-hidden={fading || undefined}
       className={`${cardCls} card-enter flex flex-col gap-3 overflow-hidden p-0 transition-opacity duration-300 motion-reduce:transition-none ${fading ? "pointer-events-none opacity-0" : "opacity-100"}`}>
       <VideoThumb title={t.title} url={t.url} thumbnailUrl={t.thumbnailUrl} badge={<>
-        <span className="absolute right-2 top-2 rounded-full bg-[var(--accent)] px-3 py-1 text-sm font-black text-white shadow-[0_10px_22px_-8px_rgba(216,30,60,0.95)]" aria-label={`Score de oportunidade ${t.score} de 100`}>
+        <span className="absolute right-2 top-2 rounded-full bg-white px-2.5 py-0.5 text-[13px] font-bold text-[#110E11] shadow-sm" aria-label={`Score de oportunidade ${t.score} de 100`}>
           {t.score}
         </span>
-        {t.state === "salva" && <span className="absolute left-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-black">Salva no quadro</span>}
+        {t.state === "salva" && <span className="absolute left-2 top-2 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#110E11] shadow-sm">Salva no quadro</span>}
       </>} />
       <div className="flex flex-1 flex-col gap-2 px-4 pb-4">
         <h3 className="font-bold leading-snug">{t.title}</h3>
@@ -1289,22 +1368,22 @@ function TrendCard({ t, mut, transcription, transcribeStatus, transcribeError, l
           {t.publishedAt && <span>{fmtDate(t.publishedAt)}</span>}
         </p>
         {t.why && <p className="text-sm"><strong>Por que está em alta:</strong> {t.why}</p>}
-        {t.adaptedIdea && <p className="rounded-2xl bg-white/65 px-3.5 py-2.5 text-sm text-zinc-900 ring-1 ring-white/70"><strong className="text-[var(--accent)]">Sua versão:</strong> {t.adaptedIdea}</p>}
+        {t.adaptedIdea && <p className="rounded-2xl bg-[#F7F8F7] px-3.5 py-2.5 text-sm text-[var(--text)]"><strong className="text-[var(--accent)]">Sua versão:</strong> {t.adaptedIdea}</p>}
         <TranscriptionBlock url={t.url} title={t.title} channel={t.channel}
           tr={transcription} status={transcribeStatus} errorMessage={transcribeError} mut={mut} />
         {lingering && (
-          <p role="status" className="inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-100/85 px-3 py-1.5 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70">
+          <p role="status" className="inline-flex items-center gap-1.5 self-start rounded-full bg-[#E2F3E8] px-3 py-1.5 text-xs font-semibold text-[#1E7A45]">
             <Check size={13} /> Salva no quadro — vai para “Salvas / histórico” no fim da página.
           </p>
         )}
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
           {t.state === "descartada" ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3.5 py-2 text-sm font-extrabold text-zinc-600 ring-1 ring-white/70">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F0F3F2] px-3.5 py-2 text-sm font-semibold text-[var(--dim)]">
               <X size={15} /> Descartada
             </span>
           ) : saved ? (
             <>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/85 px-3.5 py-2 text-sm font-extrabold text-emerald-800 ring-1 ring-white/70">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E2F3E8] px-3.5 py-2 text-sm font-semibold text-[#1E7A45]">
                 <Check size={15} /> Salva no quadro
               </span>
               {goQuadro && (
@@ -1403,7 +1482,7 @@ const TranscribeUrlForm = memo(function TranscribeUrlForm({ mut }: { mut: Mut })
         <input {...FIELDS.transcribeVideo.url} data-focus-key="transcrever-url" className={`${inputCls} mt-2`} value={url}
           onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" />
       </label>
-      {error && <p className="text-sm text-[var(--accent)]">{error}</p>}
+      {error && <p className="text-sm font-medium text-[#B42318]">{error}</p>}
       <button type="submit" className={btnCls} disabled={transcribe.isPending}>
         {transcribe.isPending ? <LoaderCircle size={15} className="animate-spin" /> : <FileText size={15} />}
         Transcrever e recriar roteiro
@@ -1573,7 +1652,7 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, transcriptions, r
       lingering={lingering.has(t.id) && t.state === "salva"}
       fading={fading.has(t.id)} goQuadro={goQuadro} />;
   };
-  const gridCls = "grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4";
+  const gridCls = "grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4";
 
   return (
     <Section title="Vídeos em alta no seu nicho" hint={`Nicho: ${settings.niche} · região ${settings.region}. Só vídeos longos — Shorts ficam fora das sugestões. O score estima a oportunidade para o seu canal.`}
@@ -1589,11 +1668,11 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, transcriptions, r
         </label>
       )}
       {gridCards.length > 0 && (
-        <h3 className="flex flex-wrap items-center gap-2 pt-1 text-lg font-black tracking-tight text-zinc-900 sm:text-xl">
+        <h3 className="flex flex-wrap items-center gap-2 pt-1 text-base font-bold tracking-tight text-[var(--text)] sm:text-lg">
           Novas para avaliar
-          <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-extrabold text-[var(--on-accent)]">{fresh.length}</span>
+          <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-[#F0F3F2] px-2 py-0.5 text-xs font-semibold text-[#3D3742]">{fresh.length}</span>
           {savedAll.length > 0 && (
-            <span className="text-sm font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[var(--dim)]">
               As já salvas estão em “Salvas / histórico”, no fim da página.
             </span>
           )}
@@ -1609,12 +1688,12 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, transcriptions, r
               : <>Ainda não há tendências coletadas. Toque em <strong>Buscar tendências com a IA</strong> — o agente procura os vídeos em alta do nicho (pela API oficial do YouTube quando o Google estiver conectado) e os cards aparecem aqui. A busca também roda todo dia automaticamente.</>}</Empty>
         : <div className={gridCls}>{gridCards.map(renderTrendCard)}</div>}
       {orphanRequests.length > 0 && (
-        <div className="grid items-start gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
+        <div className="grid items-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-3">
           {orphanRequests.map((o) => (
             <article key={o.videoId} className={`${cardCls} space-y-2`}>
               <h4 className="font-bold leading-snug">{o.title}</h4>
               <p className="text-sm text-[var(--dim)]">
-                <a className="inline-flex items-center gap-1 font-bold text-[#c91836]" href={`https://www.youtube.com/watch?v=${o.videoId}`} target="_blank" rel="noreferrer">Ver no YouTube <ExternalLink size={13} /></a>
+                <a className="inline-flex items-center gap-1 font-bold text-[#3D3742]" href={`https://www.youtube.com/watch?v=${o.videoId}`} target="_blank" rel="noreferrer">Ver no YouTube <ExternalLink size={13} /></a>
               </p>
               <TranscriptionBlock url={`https://www.youtube.com/watch?v=${o.videoId}`} title={o.title} channel=""
                 tr={null} status={o.status} errorMessage={o.error} mut={mut} />
@@ -1625,11 +1704,11 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, transcriptions, r
       {library.length > 0 && (
         <div className="space-y-3 pt-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-xl font-black tracking-tight text-[var(--accent)]">Transcrições e roteiros salvos</h3>
-            <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{library.length}</span>
-            <span className="text-sm font-medium text-zinc-700">Vídeos transcritos fora do lote atual de tendências.</span>
+            <h3 className="text-lg font-bold tracking-tight text-[var(--text)]">Transcrições e roteiros salvos</h3>
+            <span className="rounded-full bg-[#F0F3F2] px-2.5 py-0.5 text-xs font-semibold text-[#3D3742]">{library.length}</span>
+            <span className="text-sm font-medium text-[#3D3742]">Vídeos transcritos fora do lote atual de tendências.</span>
           </div>
-          <div className="grid items-start gap-4 @xl:grid-cols-2 @3xl:grid-cols-3">
+          <div className="grid items-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-3">
             {library.map((tr) => {
               const st = transcribeStateFor(tr.videoId, requests);
               return (
@@ -1638,7 +1717,7 @@ function Ideias({ trends, settings, ideasCount, mut, goQuadro, transcriptions, r
                   <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--dim)]">
                     {tr.channel && <span>{tr.channel}</span>}
                     <span>{fmtDateTime(tr.updatedAt)}</span>
-                    {tr.url && <a className="inline-flex items-center gap-1 font-bold text-[#c91836]" href={tr.url} target="_blank" rel="noreferrer">Ver no YouTube <ExternalLink size={13} /></a>}
+                    {tr.url && <a className="inline-flex items-center gap-1 font-bold text-[#3D3742]" href={tr.url} target="_blank" rel="noreferrer">Ver no YouTube <ExternalLink size={13} /></a>}
                   </p>
                   <TranscriptionBlock url={tr.url} title={tr.title || "vídeo transcrito"} channel={tr.channel}
                     tr={tr} status={st.status} errorMessage={st.error} mut={mut} />
@@ -1778,7 +1857,7 @@ const ThumbFeedback = memo(function ThumbFeedback({ ideaId, slot, working, disab
   const busy = working || refazer.isPending;
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-bold text-zinc-700" htmlFor={`thumb-feedback-${ideaId}-${slot}`}>
+      <label className="block text-xs font-bold text-[#3D3742]" htmlFor={`thumb-feedback-${ideaId}-${slot}`}>
         Feedback da Opção {slot}
       </label>
       <textarea id={`thumb-feedback-${ideaId}-${slot}`} data-focus-key={`thumb-feedback-${ideaId}-${slot}`}
@@ -1786,7 +1865,7 @@ const ThumbFeedback = memo(function ThumbFeedback({ ideaId, slot, working, disab
         className={inputCls} rows={2} value={feedback}
         onChange={(e) => { setFeedback(e.target.value); setError(""); }}
         placeholder="Ex.: troca o texto para “SEM PAGAR NADA”, mais zoom no rosto…" />
-      {error && <p className="text-xs font-medium text-[var(--accent)]">{error}</p>}
+      {error && <p className="text-xs font-medium text-[#B42318]">{error}</p>}
       <button type="button" className={chipBtnCls} disabled={busy || disabled}
         aria-label={busy ? `Refazendo a thumbnail Opção ${slot} em segundo plano` : `Refazer a thumbnail Opção ${slot} com meu feedback`}
         onClick={() => {
@@ -1812,7 +1891,7 @@ const PoseTile = memo(function PoseTile({ pose, selected, busy, onToggle, onRepl
 }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className={`overflow-hidden rounded-2xl bg-white/60 ring-2 transition-[box-shadow] duration-200 ${selected ? "ring-[var(--accent)]" : "ring-white/70"}`}>
+    <div className={`overflow-hidden rounded-2xl bg-[#F7F8F7] ring-2 transition-[box-shadow] duration-200 ${selected ? "ring-[var(--accent)]" : "ring-[#E3E6E5]"}`}>
       <button type="button" onClick={onToggle} aria-pressed={selected} disabled={busy}
         aria-label={`${selected ? "Desmarcar" : "Selecionar"} pose ${pose.id} para esta ideia`}
         className="relative block w-full">
@@ -1822,23 +1901,23 @@ const PoseTile = memo(function PoseTile({ pose, selected, busy, onToggle, onRepl
           className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full text-white shadow transition-opacity duration-200 ${selected ? "bg-[var(--accent)] opacity-100" : "bg-black/35 opacity-70"}`}>
           <Check size={14} />
         </span>
-        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-extrabold text-white backdrop-blur-xl">
+        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-semibold text-white">
           {selected ? "Usando" : "Fora"}
         </span>
       </button>
       <div className="flex flex-col gap-1 p-1.5">
-        <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-white/70 px-2 py-1.5 text-[11px] font-bold text-zinc-800 ring-1 ring-white/70 transition hover:bg-white disabled:opacity-50"
+        <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#F0F3F2] px-2 py-1.5 text-[11px] font-bold text-[#3D3742] transition hover:bg-white disabled:opacity-50"
           disabled={busy} onClick={onReplace} aria-label={`Substituir a pose ${pose.id} por outra foto`}>
           <RefreshCw size={12} /> Trocar
         </button>
         {confirming ? (
-          <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1.5 text-[11px] font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+          <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-[var(--accent)] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
             disabled={busy} onClick={() => { setConfirming(false); onRemove(); }}
             aria-label={`Confirmar remoção da pose ${pose.id} da biblioteca`}>
             Confirmar?
           </button>
         ) : (
-          <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-white/70 px-2 py-1.5 text-[11px] font-bold text-zinc-800 ring-1 ring-white/70 transition hover:bg-white disabled:opacity-50"
+          <button type="button" className="inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#F0F3F2] px-2 py-1.5 text-[11px] font-bold text-[#3D3742] transition hover:bg-white disabled:opacity-50"
             disabled={busy} onClick={() => setConfirming(true)}
             aria-label={`Remover a pose ${pose.id} da biblioteca`}>
             <Trash2 size={12} /> Remover
@@ -1972,31 +2051,31 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
 
   return (
     <section aria-label={`Thumbnails de ${idea.title}`}
-      className="space-y-3 rounded-3xl bg-white/50 p-3.5 ring-1 ring-white/70 backdrop-blur-xl">
+      className="space-y-3 rounded-3xl bg-[#F7F8F7] p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="flex items-center gap-1.5 text-base font-black text-zinc-900">
+        <h4 className="flex items-center gap-1.5 text-base font-bold text-[var(--text)]">
           <ImagePlus size={17} className="text-[var(--accent)]" /> Thumbnails
         </h4>
         {working ? (
-          <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-2.5 py-1 text-xs font-extrabold text-zinc-800 ring-1 ring-white/70">
+          <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-[#F0F3F2] px-2.5 py-1 text-xs font-semibold text-[#3D3742]">
             <LoaderCircle size={12} className="animate-spin text-[var(--accent)]" /> Gerando em segundo plano…
           </span>
         ) : hasThumbs ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/85 px-2.5 py-1 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F3E8] px-2.5 py-1 text-xs font-semibold text-[#1E7A45]">
             <Check size={12} /> Prontas para baixar
           </span>
         ) : noPoses ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2.5 py-1 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#F0F3F2] px-2.5 py-1 text-xs font-semibold text-[#3D3742]">
             Suba suas poses para começar
           </span>
         ) : null}
       </div>
 
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">Títulos sugeridos</p>
+        <p className="text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Títulos sugeridos</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {titles.map((t) => (
-            <span key={t} className="rounded-full bg-white/75 px-2.5 py-1 text-xs font-bold text-zinc-800 ring-1 ring-white/70">{t}</span>
+            <span key={t} className="rounded-full bg-[#F0F3F2] px-2.5 py-1 text-xs font-bold text-[#3D3742]">{t}</span>
           ))}
         </div>
         {titles.length < 2 && (
@@ -2006,7 +2085,7 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-baseline justify-between gap-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">
+          <p className="text-xs font-bold uppercase tracking-wide text-[var(--dim)]">
             Suas poses ({poses.length}/{THUMB_POSE_LIMIT})
           </p>
           <p className="text-xs text-[var(--dim)]">Toque numa pose para usar ou tirar desta ideia.</p>
@@ -2022,7 +2101,7 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
           {poses.length < THUMB_POSE_LIMIT && (
             <button type="button" disabled={uploading} onClick={() => pickFile({ kind: "pose-new" })}
               aria-label="Subir uma foto de pose para a biblioteca"
-              className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-red-200/90 bg-white/45 px-2 text-center text-xs font-extrabold text-[#c91836] transition hover:bg-white/75 disabled:opacity-50">
+              className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-[#D8DDDB] bg-[#F7F8F7] px-2 text-center text-xs font-semibold text-[#3D3742] transition hover:bg-[#F7F8F7] disabled:opacity-50">
               {uploading ? <LoaderCircle size={20} className="animate-spin" /> : <ImagePlus size={20} />}
               {uploading ? "Subindo…" : noPoses ? "Subir primeira pose" : "Subir pose"}
             </button>
@@ -2036,15 +2115,15 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
             Remover uma pose apaga da biblioteca para todas as ideias; as thumbs já geradas ficam.
           </span>
         </p>
-        {uploadError && <p className="text-xs font-medium text-[var(--accent)]" role="alert">{uploadError}</p>}
+        {uploadError && <p className="text-xs font-medium text-[#B42318]" role="alert">{uploadError}</p>}
       </div>
 
-      <div className="space-y-2 rounded-2xl bg-white/55 p-3 ring-1 ring-white/70">
-        <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">Thumb de referência (opcional)</p>
+      <div className="space-y-2 rounded-2xl bg-white p-3">
+        <p className="text-xs font-bold uppercase tracking-wide text-[var(--dim)]">Thumb de referência (opcional)</p>
         {reference ? (
           <div className="flex flex-wrap items-start gap-3">
             <StableImg key={reference.id} src={reference.imageUrl} alt="Thumb de referência guardada para remodelar"
-              className="aspect-video w-44 max-w-full rounded-xl object-cover ring-1 ring-white/70" />
+              className="aspect-video w-44 max-w-full rounded-xl object-cover" />
             <div className="min-w-44 flex-1 space-y-2">
               <p className="text-xs leading-snug text-[var(--dim)]">
                 O agente remodela a composição/estilo desta referência com o seu rosto e o seu título —
@@ -2080,8 +2159,8 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
         aria-label="Escolher imagem de pose ou referência"
         onChange={(e) => { void onFile(e.target.files?.[0]); }} />
 
-      <div className="space-y-1.5 rounded-2xl bg-white/55 p-3 ring-1 ring-white/70">
-        <label className="block text-xs font-bold uppercase tracking-wide text-zinc-600"
+      <div className="space-y-1.5 rounded-2xl bg-white p-3">
+        <label className="block text-xs font-bold uppercase tracking-wide text-[var(--dim)]"
           htmlFor={instructionsFieldId}>
           Instruções para o agente
         </label>
@@ -2096,8 +2175,8 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
           Texto das thumbs e estilo, do seu jeito: ao gerar, as instruções vão junto e valem para as
           3 variantes, junto da referência e das poses. Ficam salvas nesta ideia para a próxima geração —
           é só editar.{" "}
-          {instructionsSave === "saving" && <span role="status" className="font-bold text-zinc-700">Salvando…</span>}
-          {instructionsSave === "saved" && <span role="status" className="font-bold text-emerald-700">Salvo nesta ideia.</span>}
+          {instructionsSave === "saving" && <span role="status" className="font-bold text-[#3D3742]">Salvando…</span>}
+          {instructionsSave === "saved" && <span role="status" className="font-bold text-[#1E7A45]">Salvo nesta ideia.</span>}
           {instructionsSave === "error" && (
             <span role="alert" className="font-bold text-[var(--accent)]">
               Não salvou agora — o texto continua aqui; tente de novo em instantes.
@@ -2151,7 +2230,7 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
         )}
         {!working && thumbState.error && (
           <p className="text-xs leading-snug text-[var(--dim)]">
-            Não deu para gerar: <span className="font-medium text-zinc-700">{thumbState.error}</span>
+            Não deu para gerar: <span className="font-medium text-[#3D3742]">{thumbState.error}</span>
           </p>
         )}
         <p className="text-xs leading-snug text-[var(--dim)]">
@@ -2167,17 +2246,17 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
               <div key={slot} className="min-w-0 space-y-1.5">
                 {latest ? (
                   <>
-                    <div className="relative overflow-hidden rounded-xl ring-1 ring-white/70">
+                    <div className="relative overflow-hidden rounded-xl">
                       <StableImg key={latest.id} src={latest.imageUrl} alt={`Thumbnail Opção ${slot} versão ${latest.version} de ${idea.title}`}
                         className="aspect-video w-full object-cover" />
                       {latest.favorite && (
-                        <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-extrabold text-white shadow">
+                        <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-semibold text-white shadow">
                           <Star size={11} fill="currentColor" /> Favorita
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-extrabold text-zinc-800">Opção {slot} · v{latest.version}</p>
-                    {latest.thumbText && <p className="break-words text-xs font-bold text-[#c91836]">“{latest.thumbText}”</p>}
+                    <p className="text-xs font-semibold text-[#3D3742]">Opção {slot} · v{latest.version}</p>
+                    {latest.thumbText && <p className="break-words text-xs font-bold text-[#3D3742]">“{latest.thumbText}”</p>}
                     {latest.titleUsed && <p className="break-words text-xs leading-snug text-[var(--dim)]">{latest.titleUsed}</p>}
                     {latest.feedback && (
                       <p className="break-words text-xs leading-snug text-[var(--dim)]">Feedback aplicado: {latest.feedback}</p>
@@ -2197,7 +2276,7 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
                     </div>
                   </>
                 ) : (
-                  <div className="flex aspect-video w-full items-center justify-center rounded-xl border-2 border-dashed border-red-200/80 bg-white/40 px-2 text-center text-xs font-bold text-[var(--dim)]">
+                  <div className="flex aspect-video w-full items-center justify-center rounded-xl border-2 border-dashed border-[#D8DDDB] bg-[#F7F8F7] px-2 text-center text-xs font-bold text-[var(--dim)]">
                     Opção {slot} ainda não gerada
                   </div>
                 )}
@@ -2224,14 +2303,14 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
                 <div className="min-h-0 overflow-hidden">
                   <div className="space-y-2 pt-2">
                     {latestBySlot.flatMap(({ slot, older }) => older.map((t) => (
-                      <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/55 p-2 ring-1 ring-white/70">
+                      <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2">
                         <StableImg key={t.id} src={t.imageUrl} alt={`Thumbnail Opção ${slot} versão ${t.version} de ${idea.title}`}
-                          className="aspect-video w-28 rounded-lg object-cover ring-1 ring-white/70" />
+                          className="aspect-video w-28 rounded-lg object-cover" />
                         <div className="min-w-36 flex-1">
-                          <p className="text-xs font-extrabold text-zinc-800">
+                          <p className="text-xs font-semibold text-[#3D3742]">
                             Opção {slot} · v{t.version}{t.favorite ? " · favorita" : ""}
                           </p>
-                          {t.thumbText && <p className="break-words text-xs font-bold text-[#c91836]">“{t.thumbText}”</p>}
+                          {t.thumbText && <p className="break-words text-xs font-bold text-[#3D3742]">“{t.thumbText}”</p>}
                           {t.titleUsed && <p className="break-words text-xs text-[var(--dim)]">{t.titleUsed}</p>}
                           {t.feedback && <p className="break-words text-xs text-[var(--dim)]">Feedback: {t.feedback}</p>}
                           <p className="text-xs text-[var(--dim)]">{fmtDateTime(t.createdAt)}</p>
@@ -2248,7 +2327,7 @@ const ThumbnailSection = memo(function ThumbnailSection({ idea, poses, selectedP
                             {t.favorite ? "Favorita" : "Favoritar"}
                           </button>
                           {confirmDeleteId === t.id ? (
-                            <button type="button" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-extrabold text-white transition hover:brightness-110 disabled:opacity-50"
+                            <button type="button" className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-50"
                               disabled={deleteThumb.isPending}
                               aria-label={`Confirmar apagar a thumbnail Opção ${slot} versão ${t.version}`}
                               onClick={() => { setConfirmDeleteId(null); deleteThumb.mutate(t.id); }}>
@@ -2312,21 +2391,21 @@ function IdeaWorkModal({ idea, effectiveStatus, onClose, children }: {
   // Portal no body: o card tem backdrop-blur, que vira containing block e
   // prenderia o position:fixed dentro do card em vez da janela inteira.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-zinc-900/40 backdrop-blur-[2px] sm:p-3"
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-zinc-900/30 sm:p-4"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Trabalhar na ideia ${idea.title}`}
-        className="flex min-h-0 w-full max-w-[1400px] flex-col overflow-hidden bg-gradient-to-b from-white/95 to-white/90 shadow-[0_32px_64px_-24px_rgba(90,45,60,0.55)] backdrop-blur-2xl backdrop-saturate-150 sm:rounded-[2rem] sm:ring-1 sm:ring-white/70">
-        <div className="flex items-start gap-3 border-b border-white/60 px-4 py-3 sm:px-6">
+        className="flex min-h-0 w-full max-w-[1400px] flex-col overflow-hidden bg-white shadow-xl sm:rounded-[28px]">
+        <div className="flex items-start gap-3 border-b border-[#E3E6E5] px-4 py-3 sm:px-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill status={effectiveStatus} />
               <span className="text-xs font-bold text-[var(--dim)]">Roteiro aprovado — thumbnails e feedback aqui dentro</span>
             </div>
-            <h3 className="mt-1 break-words text-xl font-black leading-tight text-zinc-900 sm:text-2xl">{idea.title}</h3>
+            <h3 className="mt-1 break-words text-lg font-bold leading-tight tracking-tight text-[var(--text)] sm:text-xl">{idea.title}</h3>
           </div>
           <button type="button" ref={closeRef} onClick={onClose}
             aria-label="Fechar o modal e voltar ao quadro"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-sm font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(216,30,60,0.8)] transition hover:brightness-110">
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#110E11] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-zinc-800">
             <X size={16} /> Fechar
           </button>
         </div>
@@ -2426,7 +2505,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
   const scriptButton = showScriptAction ? (
     <button type="button"
       className={canGenerate && !working
-        ? "inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-extrabold text-[var(--on-accent)] shadow-[0_10px_22px_-10px_rgba(216,30,60,0.8),inset_0_1px_0_rgba(255,255,255,0.45)] transition-[filter,opacity] duration-200 hover:brightness-110 disabled:opacity-60"
+        ? "inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-[var(--on-accent)] shadow-sm transition-[background-color,opacity] duration-200 hover:bg-zinc-800 disabled:opacity-60"
         : chipBtnCls}
       disabled={working} aria-disabled={working || undefined}
       aria-label={working
@@ -2462,17 +2541,17 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
         <span className="mt-2 flex flex-wrap items-center gap-1.5">
           <StatusPill status={effectiveStatus} />
           {hasScript && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/65 px-2.5 py-1 text-xs font-bold text-zinc-700 ring-1 ring-white/70">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8F7] px-2.5 py-1 text-xs font-bold text-[#3D3742]">
               <Sparkles size={12} className="text-[var(--accent)]" /> {isGeneratedScript ? "Roteiro pronto para gravar" : "Roteiro recriado"}
             </span>
           )}
           {lingering && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100/85 px-2.5 py-1 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F3E8] px-2.5 py-1 text-xs font-semibold text-[#1E7A45]">
               <Check size={12} /> Vai para Publicadas / histórico
             </span>
           )}
           {idea.sourceUrl && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/65 px-2.5 py-1 text-xs font-bold text-zinc-700 ring-1 ring-white/70">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F7F8F7] px-2.5 py-1 text-xs font-bold text-[#3D3742]">
               <ExternalLink size={12} /> {youtubeId(idea.sourceUrl) ? "Vídeo de referência" : "Com referência"}
             </span>
           )}
@@ -2485,7 +2564,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
         {summary
           ? <span className="mt-2 line-clamp-3 break-words text-sm leading-snug text-[var(--dim)]">{summary}</span>
           : <span className="mt-2 block text-sm text-[var(--dim)]">Sem notas salvas.</span>}
-        <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-extrabold text-[#c91836]">
+        <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#3D3742]">
           {expanded ? "Recolher conteúdo" : "Ver conteúdo completo"}
           <ChevronDown size={13} aria-hidden="true"
             className={`transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
@@ -2515,7 +2594,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
             </span>
           )}
           {!working && scriptErrorVisible && (
-            <span className="text-xs font-medium text-zinc-700">Não deu para gerar — tente de novo.</span>
+            <span className="text-xs font-medium text-[#3D3742]">Não deu para gerar — tente de novo.</span>
           )}
         </div>
       )}
@@ -2542,7 +2621,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
               )}
               <label className="inline-flex items-center gap-1.5 text-sm font-medium">Status
                 <select aria-label={`Status de ${idea.title}`}
-                  className="rounded-full border border-white/70 bg-white/60 px-2.5 py-1.5 font-semibold text-zinc-800 backdrop-blur-xl"
+                  className="rounded-full border border-[#E3E6E5] bg-[#F7F8F7] px-2.5 py-1.5 font-semibold text-[#3D3742]"
                   value={effectiveStatus}
                   onChange={(e) => {
                     const s = e.target.value as (typeof IDEA_STATUSES)[number];
@@ -2564,7 +2643,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
             )}
             {!working && scriptErrorVisible && (
               <p className="text-xs leading-snug text-[var(--dim)]">
-                Não deu para gerar o roteiro: <span className="font-medium text-zinc-700">{scriptError || "motivo não registrado — veja o pedido na sidebar."}</span>
+                Não deu para gerar o roteiro: <span className="font-medium text-[#3D3742]">{scriptError || "motivo não registrado — veja o pedido na sidebar."}</span>
               </p>
             )}
             {!working && !scriptErrorVisible && canRefazer && (
@@ -2574,7 +2653,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
             )}
             {isApproved && !modalOpen && thumbSection(false)}
             {idea.notes && (
-              <div className="whitespace-pre-wrap break-words rounded-2xl bg-white/70 px-3.5 py-3 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+              <div className="whitespace-pre-wrap break-words rounded-2xl bg-[#F0F3F2] px-3.5 py-3 text-sm leading-relaxed text-[#3D3742]">
                 {idea.notes}
               </div>
             )}
@@ -2587,7 +2666,7 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
       </div>
       {modalOpen && isApproved && (
         <IdeaWorkModal idea={idea} effectiveStatus={effectiveStatus} onClose={closeModal}>
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <CopyButton label="Copiar conteúdo" ariaLabel={`Copiar conteúdo da ideia ${idea.title} no modal`}
@@ -2600,9 +2679,9 @@ const IdeaCard = memo(function IdeaCard({ idea, effectiveStatus, onStatusChange,
                   </a>
                 )}
               </div>
-              <h4 className="text-base font-black text-zinc-900">Roteiro e notas</h4>
+              <h4 className="text-base font-bold text-[var(--text)]">Roteiro e notas</h4>
               {idea.notes ? (
-                <div className="whitespace-pre-wrap break-words rounded-3xl bg-white/70 px-4 py-3.5 text-sm leading-relaxed text-zinc-800 ring-1 ring-white/70">
+                <div className="whitespace-pre-wrap break-words rounded-3xl bg-[#F0F3F2] px-4 py-3.5 text-sm leading-relaxed text-[#3D3742]">
                   {idea.notes}
                 </div>
               ) : (
@@ -2764,7 +2843,7 @@ function Quadro({ ideas, requests, mut, thumbPoses, poseSelections, thumbnails, 
   const gridCls = "grid items-start gap-3 @xl:grid-cols-2 @3xl:grid-cols-3";
 
   return (
-    <Section title="Quadro de ideias" hint="Em aberto para gravar: nova → aprovada → roteiro → gravando. Ideia nova ganha Gerar roteiro; aprovada ganha Thumbnails e modal de trabalho; publicadas vão para o histórico.">
+    <Section title="Quadro de ideias" hint="Em aberto para gravar: nova → aprovada (roteiro pronto) → gravando. Salvar a ideia e transcrever o mesmo vídeo cai num cartão só. Ideia nova ganha Gerar roteiro; aprovada ganha Thumbnails e modal de trabalho; publicadas vão para o histórico.">
       <div ref={rootRef} className="space-y-3">
         <form className={`${cardCls} space-y-2`} onSubmit={(e) => {
           e.preventDefault();
@@ -2778,12 +2857,12 @@ function Quadro({ ideas, requests, mut, thumbPoses, poseSelections, thumbnails, 
           } });
         }}>
           <label className="block text-sm font-medium">Nova ideia
-            <input {...FIELDS.addIdea.title} data-focus-key="quadro-titulo" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Testei [tema do seu nicho] por 7 dias" />
+            <input {...FIELDS.addIdea.title} data-focus-key="quadro-titulo" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Testei o editor de IA do YouTube por 7 dias" />
           </label>
           <label className="block text-sm font-medium">Notas
             <textarea {...FIELDS.addIdea.notes} data-focus-key="quadro-notas" className={inputCls} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Gancho, referências, o que mostrar…" />
           </label>
-          {error && <p className="text-sm text-[var(--accent)]">{error}</p>}
+          {error && <p className="text-sm font-medium text-[#B42318]">{error}</p>}
           <button type="submit" className={btnCls} disabled={add.isPending}><Plus size={15} /> Adicionar ideia</button>
         </form>
         {ideas.length === 0 && <Empty>Nenhuma ideia salva ainda. Salve uma tendência na aba Ideias ou adicione a sua acima.</Empty>}
@@ -2797,7 +2876,7 @@ function Quadro({ ideas, requests, mut, thumbPoses, poseSelections, thumbnails, 
               if (!col.length) return null;
               return (
                 <div key={status} className="space-y-2">
-                  <h3 className="flex items-center gap-2 font-bold"><StatusPill status={status} /> <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{col.length}</span></h3>
+                  <h3 className="flex items-center gap-2 font-bold"><StatusPill status={status} /> <span className="rounded-full bg-[#F0F3F2] px-2 py-0.5 text-xs font-semibold text-[#3D3742]">{col.length}</span></h3>
                   {col.map(renderCard)}
                 </div>
               );
@@ -2845,20 +2924,20 @@ function Lives({ lives, mut }: { lives: State["lives"]; mut: Mut }) {
           setTopics((p) => (p === sent.topics ? "" : p));
         } });
       }}>
-        <label className="text-sm font-medium">Título da live
-          <input {...FIELDS.addLive.title} data-focus-key="live-titulo" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Live de perguntas e respostas do canal" />
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Título da live
+          <input {...FIELDS.addLive.title} data-focus-key="live-titulo" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Editando Shorts ao vivo com IA" />
         </label>
-        <label className="text-sm font-medium">Data e hora
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Data e hora
           <input className={inputCls} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         </label>
-        <label className="text-sm font-medium sm:col-span-2">Roteiro — tópicos (um por linha)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)] sm:col-span-2">Roteiro — tópicos (um por linha)
           <textarea {...FIELDS.addLive.topics} data-focus-key="live-topicos" className={inputCls} rows={3} value={topics} onChange={(e) => setTopics(e.target.value)} placeholder={"Abertura e gancho\nDemo ao vivo\nPerguntas do chat"} />
         </label>
-        {error && <p className="text-sm text-[var(--accent)] sm:col-span-2">{error}</p>}
+        {error && <p className="text-sm font-medium text-[#B42318] sm:col-span-2">{error}</p>}
         <div><button type="submit" className={btnCls} disabled={add.isPending}><Plus size={15} /> Planejar live</button></div>
       </form>
       {lives.length === 0 && <Empty>Nenhuma live planejada. Crie a primeira acima ou peça ideias à IA a partir das tendências.</Empty>}
-      <div className="grid gap-4 @2xl:grid-cols-2">
+      <div className="grid gap-3 @2xl:grid-cols-2">
         {lives.map((live) => {
           const checklist = parseChecklist(checklistOverrides[live.id] ?? live.checklist);
           const doneCount = checklist.filter((c) => c.done).length;
@@ -2875,7 +2954,7 @@ function Lives({ lives, mut }: { lives: State["lives"]; mut: Mut }) {
                   <legend className="text-sm font-semibold">Checklist pré-live ({doneCount}/{checklist.length})</legend>
                   <div className="mt-1 space-y-1">
                     {checklist.map((item, i) => (
-                      <label key={i} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-white/60">
+                      <label key={i} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[#F7F8F7]">
                         <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={item.done}
                           onChange={() => { const next = JSON.stringify(checklist.map((c, j) => j === i ? { ...c, done: !c.done } : c)); setChecklistOverrides((o) => ({ ...o, [live.id]: next })); update.mutate({ id: live.id, checklist: next }); }} />
                         <span className={item.done ? "text-[var(--dim)] line-through" : ""}>{item.label}</span>
@@ -2901,7 +2980,7 @@ type ChannelMetricsData = {
   canal?: { titulo?: string; handle?: string; inscritos?: number; viewsTotais?: number; videos?: number };
   ultimos28Dias?: { periodo?: string; views?: number; horasAssistidas?: number; minutosAssistidos?: number; duracaoMediaSegundos?: number; inscritosGanhos?: number; inscritosPerdidos?: number; likes?: number; comentarios?: number; compartilhamentos?: number; ctr?: number | null };
 };
-/** Número pt-BR do texto-resumo ("1.000", "50.000", "4,2", "+100") → number. */
+/** Número pt-BR do texto-resumo ("1.920", "95.339", "4,2", "+767") → number. */
 function parsePtNumber(s: string | undefined): number | undefined {
   if (!s) return undefined;
   const m = s.replace(/\s/g, "").match(/[+-]?\d[\d.]*([,]\d+)?/);
@@ -2911,7 +2990,7 @@ function parsePtNumber(s: string | undefined): number | undefined {
 }
 /**
  * Parse do texto-resumo que o agente salvou antes do formato estruturado
- * ("Inscritos: 1.000 / Views (28d): 50.000 / CTR: não retornado…").
+ * ("Inscritos: 1.920 / Views (28d): 66.640 / CTR: não retornado…").
  * Só extrai o que está escrito — campo ausente continua ausente (card "—"),
  * nunca estimado. Sem nenhum número reconhecível, devolve null e o texto
  * original aparece como antes.
@@ -2980,16 +3059,16 @@ function fmtPeriod(periodo: string | undefined) {
 }
 function MetricCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="rounded-3xl border border-white/60 bg-white/50 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_14px_28px_-20px_rgba(90,45,60,0.5)] backdrop-blur-xl backdrop-saturate-150 sm:px-4">
+    <div className="rounded-3xl bg-[#F7F8F7] px-3.5 py-3 sm:px-4">
       <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-[var(--dim)] sm:text-[11px]">{label}</p>
-      <p className="mt-0.5 whitespace-nowrap text-lg font-black tracking-tight text-zinc-900 sm:text-2xl">{value}</p>
+      <p className="mt-0.5 whitespace-nowrap text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">{value}</p>
       {sub && <p className="text-xs font-medium text-[var(--dim)]">{sub}</p>}
     </div>
   );
 }
 
 /**
- * Métricas do canal em cards glass — nunca parede de texto nem JSON cru.
+ * Métricas do canal em cards compactos — nunca parede de texto nem JSON cru.
  * Prioridade: dados estruturados salvos pelo agente (JSON); senão, parse do
  * texto-resumo antigo. Texto sem número reconhecível aparece como veio.
  */
@@ -3017,12 +3096,12 @@ function ChannelMetrics({ raw, updatedAt, connected, handle }: { raw: string; up
     <div className={`${cardCls} space-y-4`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h3 className="text-xl font-black tracking-tight text-zinc-900">{canal.titulo || handle}</h3>
+          <h3 className="text-xl font-bold tracking-tight text-[var(--text)]">{canal.titulo || handle}</h3>
           <p className="text-sm font-medium text-[var(--dim)]">{canal.handle || handle}{atualizado ? ` · atualizado em ${atualizado}` : ""}</p>
         </div>
         {connected && (
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-100/85 px-3 py-1 text-xs font-extrabold text-emerald-800 ring-1 ring-white/70 backdrop-blur-xl">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" /> Google conectado
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#E2F3E8] px-3 py-1 text-xs font-semibold text-[#1E7A45]">
+            <span className="h-2 w-2 rounded-full bg-[#1E7A45]" /> Google conectado
           </span>
         )}
       </div>
@@ -3033,7 +3112,7 @@ function ChannelMetrics({ raw, updatedAt, connected, handle }: { raw: string; up
       </div>
       {parsed.ultimos28Dias && (
         <div className="space-y-2.5">
-          <h4 className="font-black tracking-tight text-[var(--accent)]">Últimos 28 dias{fmtPeriod(u.periodo)}</h4>
+          <h4 className="font-bold tracking-tight text-[var(--text)]">Últimos 28 dias{fmtPeriod(u.periodo)}</h4>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <MetricCard label="Views" value={fmtNum(u.views)} />
             <MetricCard label="Horas assistidas"
@@ -3072,7 +3151,7 @@ const hasVideoStats = (v: ChannelVideo) =>
 function VideoStats({ v }: { v: ChannelVideo }) {
   const stat = (icon: ReactNode, label: string, value: string) => (
     <span key={label} aria-label={`${label}: ${value}`} title={label}
-      className="inline-flex items-center gap-1 rounded-full bg-white/60 px-2.5 py-1 text-xs font-bold text-zinc-800 ring-1 ring-white/70">
+      className="inline-flex items-center gap-1 rounded-full bg-[#F7F8F7] px-2.5 py-1 text-xs font-bold text-[#3D3742]">
       {icon} {value}
     </span>
   );
@@ -3107,12 +3186,12 @@ function Painel({ channel, settings, mut, goConexoes }: { channel: State["channe
             <ChannelMetrics raw={channel.metrics} updatedAt={channel.updatedAt} connected={connected} handle={settings.channelHandle} />
             {videos.length > 0 && (
               <div className="space-y-2">
-                <h3 className="text-lg font-black tracking-tight text-[var(--accent)]">Vídeos recentes</h3>
+                <h3 className="text-lg font-bold tracking-tight text-[var(--text)]">Vídeos recentes</h3>
                 <p className="text-sm font-medium">Toque na thumbnail para assistir no YouTube.</p>
                 {!videos.some(hasVideoStats) && (
                   <p className="text-xs text-[var(--dim)]">Estatísticas por vídeo (likes, comentários, duração média, retenção…) entram na próxima atualização com a IA.</p>
                 )}
-                <div className="grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4">
+                <div className="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-3 @7xl:grid-cols-4">
                   {videos.map((v, i) => (
                     <article key={v.url || i} className={`${cardCls} flex flex-col gap-3 overflow-hidden p-0`}>
                       <VideoThumb title={v.title} url={v.url ?? ""} thumbnailUrl={v.thumbnailUrl} />
@@ -3159,27 +3238,27 @@ function UploadTab({ uploads, mut }: { uploads: State["uploads"]; mut: Mut }) {
           setFileNote((p) => (p === sent.fileNote ? "" : p));
         } });
       }}>
-        <label className="text-sm font-medium sm:col-span-2">Título ({title.length}/100)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)] sm:col-span-2">Título ({title.length}/100)
           <input {...FIELDS.addUpload.title} data-focus-key="upload-titulo" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título do vídeo" />
         </label>
-        <label className="text-sm font-medium sm:col-span-2">Descrição
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)] sm:col-span-2">Descrição
           <textarea {...FIELDS.addUpload.description} data-focus-key="upload-descricao" className={inputCls} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Gancho, capítulos, links, hashtags…" />
         </label>
-        <label className="text-sm font-medium">Tags (separadas por vírgula)
-          <input {...FIELDS.addUpload.tags} className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tema principal, shorts, tutorial" />
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Tags (separadas por vírgula)
+          <input {...FIELDS.addUpload.tags} className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="ia, edição de vídeo, shorts" />
         </label>
-        <label className="text-sm font-medium">Privacidade
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Privacidade
           <select className={inputCls} value={privacy} onChange={(e) => setPrivacy(e.target.value as typeof privacy)}>
             <option value="privado">Privado</option><option value="nao_listado">Não listado</option><option value="publico">Público</option>
           </select>
         </label>
-        <label className="text-sm font-medium">Agendar para (opcional)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Agendar para (opcional)
           <input className={inputCls} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         </label>
-        <label className="text-sm font-medium">Arquivo de vídeo (onde está)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Arquivo de vídeo (onde está)
           <input {...FIELDS.addUpload.fileNote} className={inputCls} value={fileNote} onChange={(e) => setFileNote(e.target.value)} placeholder="Ex.: pasta do projeto / nome do MP4" />
         </label>
-        {error && <p className="text-sm text-[var(--accent)] sm:col-span-2">{error}</p>}
+        {error && <p className="text-sm font-medium text-[#B42318] sm:col-span-2">{error}</p>}
         <div className="sm:col-span-2"><button type="submit" className={btnCls} disabled={add.isPending}><Plus size={15} /> Adicionar à fila</button></div>
       </form>
       {uploads.length === 0 && <Empty>Fila vazia. Adicione um vídeo acima — ele fica aguardando a sua confirmação, nada é publicado sozinho.</Empty>}
@@ -3197,10 +3276,10 @@ function UploadTab({ uploads, mut }: { uploads: State["uploads"]; mut: Mut }) {
             </p>
             {u.description && <p className="whitespace-pre-wrap text-sm">{u.description}</p>}
             {u.tags && <p className="text-sm text-[var(--dim)]">Tags: {u.tags}</p>}
-            {u.resultUrl && <a className="inline-flex items-center gap-1 text-sm font-bold text-[#c91836]" href={u.resultUrl} target="_blank" rel="noreferrer">Ver vídeo publicado <ExternalLink size={14} /></a>}
+            {u.resultUrl && <a className="inline-flex items-center gap-1 text-sm font-bold text-[#3D3742]" href={u.resultUrl} target="_blank" rel="noreferrer">Ver vídeo publicado <ExternalLink size={14} /></a>}
             {u.status === "aguardando_confirmacao" && (
               confirming === u.id ? (
-                <div className="rounded-xl p-3 text-sm" style={{ background: "color-mix(in srgb, var(--amber) 14%, transparent)" }}>
+                <div className="rounded-2xl bg-[#FEF3C7]/60 p-3.5 text-sm leading-relaxed text-[#3D3742]">
                   <p className="mb-2"><strong>Confirmar o envio?</strong> Ao confirmar, o agente envia “{u.title}” como {u.privacy.replace("_", " ")} pela API oficial do YouTube{u.scheduledAt ? `, agendado para ${fmtDateTime(u.scheduledAt)}` : ""}. Sem a conexão Google ativa, ele para e te avisa — não publica nada.</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={btnCls} disabled={confirm.isPending} onClick={() => confirm.mutate(u.id, { onSuccess: () => setConfirming(null) })}><ShieldCheck size={15} /> Sim, confirmar e enviar</button>
@@ -3302,17 +3381,17 @@ const SavedSeoCard = memo(function SavedSeoCard({ s, onLoad, formDiffersFrom, se
     <article className={`${cardCls} flex h-full min-w-0 flex-col gap-2`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="min-w-0 flex-1 font-bold leading-snug">{s.title}</h4>
-        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-black ring-1 backdrop-blur-xl transition-[background-color,color] duration-300 ${s.score === 100 ? "bg-emerald-500 text-white shadow-[0_10px_22px_-8px_rgba(16,185,129,0.9)] ring-emerald-200" : s.score >= 75 ? "bg-emerald-100/85 text-emerald-800 ring-white/70" : s.score >= 50 ? "bg-amber-100/85 text-amber-800 ring-white/70" : "bg-red-100/85 text-red-800 ring-white/70"}`}
+        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold transition-[background-color,color] duration-300 ${s.score >= 75 ? "bg-[#E2F3E8] text-[#1E7A45]" : s.score >= 50 ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F0F3F2] text-[#3D3742]"}`}
           aria-label={`Score ${s.score} de 100${s.score === 100 ? ", score máximo" : ""}`}>
           {s.score === 100 && <Check size={14} />} Score {s.score}
         </span>
       </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[var(--dim)]">
-        {s.keyword && <span className="rounded-full bg-white/65 px-2.5 py-0.5 font-bold text-zinc-800 ring-1 ring-white/70">{s.keyword}</span>}
+        {s.keyword && <span className="rounded-full bg-[#F7F8F7] px-2.5 py-0.5 font-bold text-[#3D3742]">{s.keyword}</span>}
         <span>Salva em {fmtDateTime(s.updatedAt)}</span>
       </p>
-      {s.description && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-zinc-700">{s.description}</p>}
-      {s.tags && <p className="break-words text-xs text-[var(--dim)]"><strong className="text-zinc-700">Tags:</strong> {s.tags}</p>}
+      {s.description && <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm text-[#3D3742]">{s.description}</p>}
+      {s.tags && <p className="break-words text-xs text-[var(--dim)]"><strong className="text-[#3D3742]">Tags:</strong> {s.tags}</p>}
       <span aria-live="polite" className="sr-only">{copiedPart ? "Copiado" : ""}</span>
       <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
         {copyButton("titulo", "Copiar título", s.title)}
@@ -3329,7 +3408,7 @@ const SavedSeoCard = memo(function SavedSeoCard({ s, onLoad, formDiffersFrom, se
         </button>
       </div>
       {confirmingOpen && (
-        <div className="rounded-2xl bg-amber-100/70 p-3 text-sm ring-1 ring-white/70">
+        <div className="rounded-2xl bg-[#FEF3C7] p-3 text-sm">
           <p className="mb-2">O formulário tem conteúdo diferente. <strong>Substituir</strong> pelo desta SEO salva?</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnCls} onClick={() => { setConfirmingOpen(false); onLoad(s); }}>Sim, carregar esta SEO</button>
@@ -3338,7 +3417,7 @@ const SavedSeoCard = memo(function SavedSeoCard({ s, onLoad, formDiffersFrom, se
         </div>
       )}
       {confirmingDelete && (
-        <div className="rounded-2xl bg-red-100/70 p-3 text-sm ring-1 ring-white/70">
+        <div className="rounded-2xl bg-[#F0F3F2] p-3 text-sm">
           <p className="mb-2"><strong>Excluir esta SEO salva?</strong> “{s.title}” sai da biblioteca e não dá para desfazer.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnCls} disabled={del.isPending} onClick={() => del.mutate()}><Trash2 size={15} /> Sim, excluir</button>
@@ -3380,7 +3459,7 @@ const SeoResultCard = memo(function SeoResultCard({ r }: { r: State["seoResults"
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-xs font-medium text-[var(--dim)]">Gerado em {fmtDateTime(r.createdAt)}</span>
-          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#c91836]">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#3D3742]">
             {expanded ? "Recolher conteúdo" : "Ver conteúdo completo"}
             <ChevronDown size={13} aria-hidden="true"
               className={`transition-transform duration-300 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
@@ -3453,19 +3532,19 @@ function Seo({ seoResults, seoSaved, setNotice, invalidate }: { seoResults: Stat
   return (
     <Section title="SEO do vídeo" hint="Checklist local instantâneo + variantes de título e descrição otimizada geradas pela IA.">
       <div ref={formRef} className={`${cardCls} grid scroll-mt-4 gap-2 sm:grid-cols-2`}>
-        <label className="text-sm font-medium">Palavra-chave principal
-          <input {...FIELDS.generateSeo.keyword} className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Ex.: palavra-chave do seu nicho" />
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Palavra-chave principal
+          <input {...FIELDS.generateSeo.keyword} className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Ex.: edição de vídeo com ia" />
         </label>
-        <label className="text-sm font-medium">Título ({title.length}/100)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Título ({title.length}/100)
           <input {...FIELDS.generateSeo.title} data-focus-key="seo-titulo" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título que você está avaliando" />
         </label>
-        <label className="text-sm font-medium sm:col-span-2">Descrição ({description.length}/5000)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)] sm:col-span-2">Descrição ({description.length}/5000)
           <textarea {...FIELDS.generateSeo.description} data-focus-key="seo-descricao" className={inputCls} rows={5} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Cole a descrição aqui…" />
         </label>
-        <label className="text-sm font-medium sm:col-span-2">Tags ({tags.length}/500)
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)] sm:col-span-2">Tags ({tags.length}/500)
           <input {...FIELDS.generateSeo.tags} className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="tag 1, tag 2, tag 3…" />
         </label>
-        {error && <p className="text-sm text-[var(--accent)] sm:col-span-2">{error}</p>}
+        {error && <p className="text-sm font-medium text-[#B42318] sm:col-span-2">{error}</p>}
         <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
           <button type="button" className={btnCls} disabled={gen.isPending} onClick={() => {
             if (!title.trim()) { setError("Escreva um título para a IA trabalhar em cima dele."); return; }
@@ -3484,7 +3563,7 @@ function Seo({ seoResults, seoSaved, setNotice, invalidate }: { seoResults: Stat
         </div>
       </div>
       <div className={cardCls}>
-        <p className="mb-2 flex items-center gap-3"><span className="text-3xl font-extrabold" style={{ color: score >= 75 ? "var(--green)" : score >= 50 ? "var(--amber)" : "var(--accent)" }}>{score}</span>
+        <p className="mb-2 flex items-center gap-3"><span className="text-3xl font-semibold" style={{ color: score >= 75 ? "var(--green)" : score >= 50 ? "var(--amber)" : "var(--accent)" }}>{score}</span>
           <span className="text-sm text-[var(--dim)]">score do checklist local{keyword ? "" : " — informe a palavra-chave para valer os itens dela"}</span></p>
         <ul className="space-y-1.5 text-sm">
           {checks.map((c) => (
@@ -3497,9 +3576,9 @@ function Seo({ seoResults, seoSaved, setNotice, invalidate }: { seoResults: Stat
       </div>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-xl font-black tracking-tight text-[var(--accent)]">SEOs salvas</h3>
-          <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{seoSaved.length}</span>
-          <span className="text-sm font-medium text-zinc-700">Guardadas para copiar na hora de publicar.</span>
+          <h3 className="text-lg font-bold tracking-tight text-[var(--text)]">SEOs salvas</h3>
+          <span className="rounded-full bg-[#F0F3F2] px-2.5 py-0.5 text-xs font-semibold text-[#3D3742]">{seoSaved.length}</span>
+          <span className="text-sm font-medium text-[#3D3742]">Guardadas para copiar na hora de publicar.</span>
         </div>
         {seoSaved.length > 0 && (
           <label className="block">
@@ -3512,7 +3591,7 @@ function Seo({ seoResults, seoSaved, setNotice, invalidate }: { seoResults: Stat
           : visibleSaved.length === 0
             ? <Empty>Nenhuma SEO salva bate com a busca.</Empty>
             : (
-              <div className="grid items-stretch gap-4 @2xl:grid-cols-2">
+              <div className="grid items-stretch gap-3 @2xl:grid-cols-2">
                 {visibleSaved.map((saved) => (
                   <SavedSeoCard key={saved.id} s={saved} onLoad={loadSeo} formDiffersFrom={formDiffersFrom}
                     setNotice={setNotice} invalidate={invalidate} />
@@ -3522,9 +3601,9 @@ function Seo({ seoResults, seoSaved, setNotice, invalidate }: { seoResults: Stat
       </div>
       {seoResults.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-xl font-black tracking-tight text-[var(--accent)]">Variantes geradas pela IA</h3>
-          <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{seoResults.length}</span>
-          <span className="text-sm font-medium text-zinc-700">Toque numa variante para ver o conteúdo completo.</span>
+          <h3 className="text-lg font-bold tracking-tight text-[var(--text)]">Variantes geradas pela IA</h3>
+          <span className="rounded-full bg-[#F0F3F2] px-2.5 py-0.5 text-xs font-semibold text-[#3D3742]">{seoResults.length}</span>
+          <span className="text-sm font-medium text-[#3D3742]">Toque numa variante para ver o conteúdo completo.</span>
         </div>
       )}
       {seoResults.map((r) => <SeoResultCard key={r.id} r={r} />)}
@@ -3608,7 +3687,7 @@ const EngagementCard = memo(function EngagementCard({ e, mut, phase, statusOverr
         <p className="min-h-10 min-w-0 flex-1 break-words text-sm leading-snug"><strong>{e.author || "Espectador"}</strong>{e.videoTitle && <span className="text-[var(--dim)]"> · {e.videoTitle}</span>}</p>
         <StatusPill status={displayStatus} />
       </div>
-      <p className="whitespace-pre-wrap break-words rounded-2xl bg-white/65 px-3.5 py-2.5 text-sm font-medium text-zinc-900 ring-1 ring-white/70">“{e.comment}”</p>
+      <p className="whitespace-pre-wrap break-words rounded-2xl bg-[#F7F8F7] px-3.5 py-2.5 text-sm font-medium text-[var(--text)]">“{e.comment}”</p>
       <label className="block text-sm font-medium">Rascunho de resposta
         <textarea data-focus-key={`engajamento-rascunho-${e.id}`} className={`${inputCls} ${locked ? "opacity-75" : ""}`} rows={3}
           value={draft} readOnly={locked} aria-readonly={locked || undefined}
@@ -3661,28 +3740,28 @@ const EngagementCard = memo(function EngagementCard({ e, mut, phase, statusOverr
           <div className="absolute inset-0 flex flex-wrap content-start items-center gap-2">
             {phase === "apagado" ? (
               <>
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-zinc-700"><Trash2 size={15} /> Tarefa apagada.</span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#3D3742]"><Trash2 size={15} /> Tarefa apagada.</span>
                 <button type="button" className={ghostCls} onClick={closeTombstone}>Fechar</button>
               </>
             ) : phase === "ignorado" ? (
               <>
-                <span className="text-sm font-bold text-zinc-700">Comentário ignorado.</span>
+                <span className="text-sm font-bold text-[#3D3742]">Comentário ignorado.</span>
                 <button type="button" className={ghostCls} disabled={setStatus.isPending} onClick={() => {
                   onUndoIgnore(e.id);
                   setStatus.mutate({ id: e.id, status: e.draft ? "rascunho_pronto" : "pendente" }, { onError: () => onIgnore(e.id) });
                 }}>Desfazer</button>
               </>
             ) : sending ? (
-              <span role="status" className="inline-flex items-center gap-2 text-sm font-bold text-zinc-800">
+              <span role="status" className="inline-flex items-center gap-2 text-sm font-bold text-[#3D3742]">
                 <LoaderCircle size={16} className="animate-spin text-[var(--accent)]" /> Enviando pela API oficial…
               </span>
             ) : done ? (
-              <span role="status" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800">
+              <span role="status" className="inline-flex items-center gap-2 text-sm font-bold text-[#1E7A45]">
                 <Check size={16} style={{ color: "var(--green)" }} /> Resposta enviada ao YouTube.
               </span>
             ) : (
               <>
-                <span className="text-sm font-bold text-zinc-800">Apagar esta tarefa?</span>
+                <span className="text-sm font-bold text-[#3D3742]">Apagar esta tarefa?</span>
                 <button type="button" className={btnCls} disabled={del.isPending} onClick={() => {
                   setConfirmingDelete(false);
                   onDeleted(e);
@@ -3727,16 +3806,16 @@ const EngagementAddForm = memo(function EngagementAddForm({ mut }: { mut: Mut })
         setVideoTitle((p) => (p === sent.videoTitle ? "" : p));
       } });
     }}>
-      <label className="text-sm font-medium">Autor
+      <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Autor
         <input {...FIELDS.addEngagement.author} className={inputCls} value={author} onChange={(ev) => setAuthor(ev.target.value)} placeholder="@espectador" />
       </label>
-      <label className="text-sm font-medium">Vídeo
+      <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Vídeo
         <input {...FIELDS.addEngagement.videoTitle} className={inputCls} value={videoTitle} onChange={(ev) => setVideoTitle(ev.target.value)} placeholder="Título do vídeo (opcional)" />
       </label>
-      <label className="text-sm font-medium sm:col-span-2">Comentário
+      <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)] sm:col-span-2">Comentário
         <textarea {...FIELDS.addEngagement.comment} data-focus-key="engajamento-comentario" className={inputCls} rows={2} value={comment} onChange={(ev) => setComment(ev.target.value)} placeholder="Cole o comentário aqui…" />
       </label>
-      {error && <p className="text-sm text-[var(--accent)] sm:col-span-2">{error}</p>}
+      {error && <p className="text-sm font-medium text-[#B42318] sm:col-span-2">{error}</p>}
       <div className="sm:col-span-2"><button type="submit" className={btnCls} disabled={add.isPending}><Plus size={15} /> Adicionar tarefa</button></div>
     </form>
   );
@@ -3768,18 +3847,18 @@ function BaseAccordion({ id, title, count, hint, open, onToggle, children }: {
 }) {
   const contentId = `accordion-${id}`;
   return (
-    <div className="[contain:layout_style] overflow-hidden rounded-[1.75rem] border border-white/60 bg-gradient-to-b from-white/60 to-white/40 text-zinc-900 shadow-[0_24px_44px_-22px_rgba(90,45,60,0.4),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl backdrop-saturate-150">
+    <div className="[contain:layout_style] overflow-hidden rounded-3xl bg-white text-[var(--text)] shadow-sm">
       <button type="button" aria-expanded={open} aria-controls={contentId} onClick={onToggle}
         aria-label={`${open ? "Recolher" : "Ver"} ${title.toLowerCase()} (${count})`}
         className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5">
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2 text-base font-black tracking-tight sm:text-lg">
+          <span className="flex flex-wrap items-center gap-2 text-base font-bold tracking-tight">
             {title}
-            <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-white/70 px-2 py-0.5 text-xs font-extrabold text-zinc-700 ring-1 ring-white/70">{count}</span>
+            <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-[#F0F3F2] px-2 py-0.5 text-xs font-semibold text-[#3D3742]">{count}</span>
           </span>
           <span className="mt-0.5 block text-xs font-medium text-[var(--dim)]">{hint}</span>
         </span>
-        <span className="hidden shrink-0 text-xs font-extrabold text-[#c91836] sm:inline">{open ? "Recolher" : "Ver"}</span>
+        <span className="hidden shrink-0 text-xs font-semibold text-[#3D3742] sm:inline">{open ? "Recolher" : "Ver"}</span>
         <ChevronDown size={20} aria-hidden="true"
           className={`shrink-0 text-[var(--accent)] transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
       </button>
@@ -3922,26 +4001,26 @@ function Engajamento({ engagement, mut }: { engagement: State["engagement"]; mut
       onIgnore={onIgnore} onUndoIgnore={onUndoIgnore}
       onDeleted={onDeleted} onRestoreDeleted={onRestoreDeleted} onCloseTombstone={onCloseTombstone} />
   );
-  const gridCls = "grid items-stretch gap-4 @xl:grid-cols-2 @3xl:grid-cols-3";
+  const gridCls = "grid items-stretch gap-3 @xl:grid-cols-2 @3xl:grid-cols-3";
 
   return (
     <Section title="Engajamento" hint="Não respondidos no topo; respondidos no accordion no fim da página. Nada é enviado sem a sua aprovação explícita."
       action={<FetchCommentsButton mut={mut} />}>
       <div ref={rootRef} className="space-y-4">
         <div className="space-y-3">
-          <h3 className="flex flex-wrap items-center gap-2 text-lg font-black tracking-tight text-zinc-900 sm:text-xl">
+          <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold tracking-tight text-[var(--text)] sm:text-xl">
             Não respondidos
-            <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-extrabold text-[var(--on-accent)]">{naoRespondidos.length}</span>
+            <span className="inline-flex min-w-7 items-center justify-center rounded-full bg-[#F0F3F2] px-2 py-0.5 text-xs font-semibold text-[#3D3742]">{naoRespondidos.length}</span>
           </h3>
           {top.length === 0 ? (
             items.length === 0
               ? <Empty>Nenhum comentário na caixa. Busque com a IA (após conectar o Google) ou cole um comentário no formulário abaixo.</Empty>
               : (
-                <div className="rounded-[1.75rem] border border-dashed border-emerald-300/80 bg-white/50 p-6 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-xl backdrop-saturate-150">
-                  <p className="inline-flex items-center gap-2 text-base font-extrabold text-emerald-800">
+                <div className="rounded-3xl border border-dashed border-emerald-300/80 bg-white p-6 text-center shadow-sm">
+                  <p className="inline-flex items-center gap-2 text-base font-semibold text-[#1E7A45]">
                     <Check size={18} style={{ color: "var(--green)" }} /> Tudo respondido por aqui.
                   </p>
-                  <p className="mt-1 text-sm text-zinc-600">Nenhum comentário aguardando você. Os já respondidos estão no accordion no fim da página.</p>
+                  <p className="mt-1 text-sm text-[var(--dim)]">Nenhum comentário aguardando você. Os já respondidos estão no accordion no fim da página.</p>
                 </div>
               )
           ) : (
@@ -4002,7 +4081,7 @@ function Conexoes({ settings, mut }: { settings: State["settings"]; mut: Mut }) 
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
           {steps.map((s, i) => <li key={i}>{s}</li>)}
         </ol>
-        <p className="flex items-start gap-2 rounded-2xl bg-[var(--surface2)] px-3.5 py-2.5 text-sm ring-1 ring-white/70">
+        <p className="flex items-start gap-2 rounded-2xl bg-[var(--surface2)] px-3.5 py-2.5 text-sm">
           <ShieldCheck size={16} className="mt-0.5 shrink-0" style={{ color: "var(--green)" }} />
           Sem a conexão, o painel continua útil: tendências vêm de busca web rotulada como tal, e upload/respostas ficam aguardando — nada é publicado nem respondido sem a sua confirmação e sem a API oficial.
         </p>
@@ -4012,13 +4091,13 @@ function Conexoes({ settings, mut }: { settings: State["settings"]; mut: Mut }) 
         </div>
       </div>
       <form className={`${cardCls} grid gap-2 sm:grid-cols-3`} onSubmit={(e) => { e.preventDefault(); save.mutate(settings.connectionStatus, { onSuccess: markSaved }); }}>
-        <label className="text-sm font-medium">Canal
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Canal
           <input {...FIELDS.saveSettings.channelHandle} data-focus-key="conexao-canal" className={inputCls} value={channelHandle} onChange={(e) => { typedRef.current = true; setChannelHandle(e.target.value); }} />
         </label>
-        <label className="text-sm font-medium">Nicho
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Nicho
           <input {...FIELDS.saveSettings.niche} data-focus-key="conexao-nicho" className={inputCls} value={niche} onChange={(e) => { typedRef.current = true; setNiche(e.target.value); }} />
         </label>
-        <label className="text-sm font-medium">Região
+        <label className="flex flex-col gap-1 text-xs font-medium text-[var(--dim)]">Região
           <input {...FIELDS.saveSettings.region} data-focus-key="conexao-regiao" className={inputCls} value={region} onChange={(e) => { typedRef.current = true; setRegion(e.target.value.toUpperCase()); }} />
         </label>
         <div className="sm:col-span-3"><button type="submit" className={btnCls} disabled={save.isPending}><Check size={15} /> Salvar canal e nicho</button></div>

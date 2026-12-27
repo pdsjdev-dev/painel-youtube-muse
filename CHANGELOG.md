@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.0 — 2026-12-27
+
+Repaginação visual completa + cartão único no Quadro, sem mudança de
+arquitetura nem de dados (nenhuma migração nova):
+
+- **Visual novo, mais leve**: navegação em **sidebar esquerda** com as
+  áreas do painel e contadores discretos; containers e cards brancos
+  compactos com sombra leve sobre fundo claro com grade de pontos;
+  títulos grafite compactos; ação principal preta em pílula; vermelho
+  só como acento mínimo. Saíram o fundo quadriculado pesado, os cards
+  glass com blur, os títulos gigantes vermelhos e os elementos
+  decorativos grandes — a tela ficou menos carregada e repinta menos.
+  Pedidos ao agente continuam recolhíveis (painel direito no desktop,
+  gaveta no celular).
+- **Um vídeo de referência = um cartão só no Quadro**: salvar a ideia a
+  partir de uma tendência e depois transcrever/recriar o roteiro do
+  mesmo vídeo (em qualquer ordem) une análise + roteiro completo ao
+  cartão existente, preservando título, notas, instruções de thumb,
+  poses e thumbnails, em status único **aprovada** (pronta para gravar,
+  com Thumbnails e modal). O status “roteiro” não nasce mais da
+  transcrição e refazer a transcrição atualiza o mesmo cartão, sem
+  duplicar (idempotente).
+
 ## v1.2 — 2026-12-27
 
 Sincronização com o painel vivo (fonte real atualizada, estrutura seca):

@@ -27,7 +27,10 @@ de código aberto de licenças permissivas (MIT/Apache-2.0/ISC ou
 equivalentes); os avisos de copyright de cada uma acompanham os pacotes
 instalados pelo gerenciador de pacotes no ambiente de quem instala.
 Nenhuma fonte, imagem ou áudio de terceiro é redistribuído neste
-repositório — o visual usa apenas CSS e fontes do sistema/plataforma.
+repositório. O visual v2.0 carrega a fonte **Inter** (licença SIL Open
+Font License 1.1) do Google Fonts em tempo de execução
+(`fonts.googleapis.com`), sem embutir o arquivo da fonte no pacote;
+sem rede, cai para as fontes do sistema.
 
 ## Marcas
 

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 @import "tailwindcss-safe-area";
 @theme {
@@ -8,66 +9,50 @@
   --text-xl: 20px; --text-xl--line-height: 28px;
   --text-2xl: 24px; --text-2xl--line-height: 32px;
   --text-3xl: 30px; --text-3xl--line-height: 36px;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 :root {
-  /* Fundo quadriculado discreto sobre cinza quente levemente escurecido,
-     com vinheta/sombra suave nas bordas: os cards glass claros (branco
-     translúcido + blur, estilo iOS) destacam por luminosidade e o
-     vermelho fica só como acento — mesmo no modo escuro do aparelho,
-     a pedido do usuário. */
+  /* V2.0 — linguagem visual da Central de conteúdo: fundo claro com grade
+     de pontos discreta, containers brancos arredondados com sombra leve,
+     ação principal preta em pílula e cor só como acento mínimo. O
+     vermelho do YouTube fica restrito a ponto/badge pequeno (--yt). */
   color-scheme: light;
-  --bg: #e7e1e4; --surface: #ffffff; --surface2: #ddd4d9;
-  --grid-line: rgba(39, 39, 42, 0.04);
-  --grid-line-red: rgba(216, 30, 60, 0.075);
-  --text: #27272a; --dim: #52525c; --border: rgba(255,255,255,0.65);
-  --accent: #d81e3c; --on-accent: #ffffff;
-  --amber: #ffb020; --green: #22c55e; --radius: 28px;
+  --bg: #e9eceb; --surface: #ffffff; --surface2: #f0f3f2;
+  --text: #181519; --dim: #6f6a75; --border: #e3e6e5;
+  --accent: #110e11; --on-accent: #ffffff;
+  --yt: #d81e3c;
+  --amber: #b45309; --green: #1e7a45; --radius: 24px;
   --space-surface: var(--surface); --space-surface-alt: var(--surface2);
   --space-muted: var(--dim); --space-border: var(--border); --space-accent: var(--accent);
 }
 @layer base {
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-sans);
     background-color: var(--bg);
-    /* Vinheta suave fixa + grade fina discreta (linhas vermelhas a cada 5 células) */
-    background-image:
-      radial-gradient(ellipse 115% 85% at 50% 38%, transparent 52%, rgba(74, 52, 60, 0.17) 100%),
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(var(--grid-line-red) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line-red) 1px, transparent 1px);
-    background-size: 100% 100%, 26px 26px, 26px 26px, 130px 130px, 130px 130px;
-    background-repeat: no-repeat, repeat, repeat, repeat, repeat;
-    background-attachment: fixed, scroll, scroll, scroll, scroll;
+    background-image: radial-gradient(circle, rgba(24, 21, 25, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--text);
   }
-  ::selection { background: var(--accent); color: #ffffff; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: #110e11; color: #ffffff; }
+  :focus-visible { outline: 2px solid #110e11; outline-offset: 2px; }
 }
 
-/* Fundo aplicado na raiz do app (o fundo do body fica coberto pelo
-   contêiner do SDK): cinza quente levemente escurecido, grade discreta,
-   vinheta fixa e sombra interna nas bordas para o glass destacar.
-   A sombra interna pinta sobre o fundo e sob o conteúdo — não escurece
-   os cards nem intercepta cliques. */
+/* Fundo na raiz do app (o fundo do body fica coberto pelo contêiner do
+   SDK): mesmo pontilhado discreto da Central, sem vinheta nem grade
+   pesada — os containers brancos destacam pela sombra leve. */
 .yt-grid-bg {
   background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse 115% 85% at 50% 38%, transparent 52%, rgba(74, 52, 60, 0.17) 100%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(var(--grid-line-red) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line-red) 1px, transparent 1px);
-  background-size: 100% 100%, 26px 26px, 26px 26px, 130px 130px, 130px 130px;
-  background-repeat: no-repeat, repeat, repeat, repeat, repeat;
-  background-attachment: fixed, scroll, scroll, scroll, scroll;
-  box-shadow: inset 0 0 140px rgba(74, 52, 60, 0.16);
+  background-image: radial-gradient(circle, rgba(24, 21, 25, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
-/* Rolagem própria da sidebar de pedidos: barra fina e discreta. */
-.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(216, 30, 60, 0.35) transparent; }
+/* Rolagem própria das sidebars: barra fina e discreta. */
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(24, 21, 25, 0.25) transparent; }
 .sidebar-scroll::-webkit-scrollbar { width: 6px; }
-.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(216, 30, 60, 0.35); border-radius: 999px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(24, 21, 25, 0.25); border-radius: 999px; }
 .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
 
 /* Entrada da gaveta de pedidos em tela estreita. */
@@ -90,17 +75,15 @@
 }
 
 /* Card de tendência novo entra com fade curto em vez de "piscar" no grid
-   quando um lote chega em segundo plano (troca de lote, migração para o
-   histórico). Só opacity/transform: o compositor resolve sem repintar
-   o glass dos vizinhos. */
+   quando um lote chega em segundo plano. Só opacity/transform. */
 @keyframes card-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .card-enter { animation: card-in 240ms ease-out; }
 
-/* Overlay da busca manual de tendências: entra/sai com fade e a barra
-   indeterminada desliza por transform (sem animar largura/layout). */
+/* Overlay da busca manual de tendências: fade de entrada/saída e barra
+   indeterminada deslizando por transform (sem animar largura/layout). */
 @keyframes overlay-in {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
